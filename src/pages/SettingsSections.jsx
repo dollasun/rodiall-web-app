@@ -2,11 +2,11 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   UserRound, Mail, Phone, PhoneCall, CalendarDays, Copy, Check, BadgeCheck, Smartphone, Router, Cpu, Barcode, Fingerprint,
-  FileText, ShieldCheck, IdCard, ArrowRight, Clock, X, Headphones, ArrowUpRight, KeyRound, Landmark, CircleCheck, Lock, Info, Globe, ChevronDown,
+  FileText, ShieldCheck, IdCard, ArrowRight, Clock, X, Headphones, ArrowUpRight, KeyRound, Landmark, CircleCheck, Lock, Info, Globe, ChevronDown, CalendarX2,
 } from 'lucide-react'
 import { EmptyState, Modal } from '../components/UI'
 import { useApp, useToast } from '../state/AppState'
-import { DEVICES, RODIALL_DEVICES, USER } from '../data/mock'
+import { DEVICES, NOTICES, RODIALL_DEVICES, USER } from '../data/mock'
 import { POLICIES, POLICY_TAGS, policyContent, policyLanguages } from '../data/policies'
 
 /* ---------- shared bits ---------- */
@@ -88,7 +88,13 @@ const PROFILE_FIELDS = [
 export function Profile() {
   const { scenario } = useApp()
   const copyState = useCopy()
-  const status = scenario === 'active' ? 'Device active' : scenario === 'reserved' ? 'Device reserved' : 'Profiling pending'
+  const status =
+    {
+      active: 'Device active',
+      reserved: 'Device reserved',
+      reservationExpired: 'Reservation expired',
+      eligibilityExpired: 'Eligibility expired',
+    }[scenario] || 'Profiling pending'
   return (
     <section className="card">
       <SectionHead title="Profile" sub="Your personal details and how we reach you." />
@@ -158,10 +164,10 @@ function Eligibility() {
   const navigate = useNavigate()
 
   const status = {
-    flex: scenario === 'new' ? null : { completedAt: FLEX_COMPLETED_AT },
+    flex: scenario === 'new' ? null : scenario === 'eligibilityExpired' ? { expired: true } : { completedAt: FLEX_COMPLETED_AT },
     financing,
   }
-  const done = PROGRAMMES.filter((p) => status[p.id]).length
+  const done = PROGRAMMES.filter((p) => status[p.id] && !status[p.id].expired).length
 
   const start = (id) => {
     if (id === 'flex') navigate('/get-started')
@@ -183,12 +189,20 @@ function Eligibility() {
           const st = status[p.id]
           const Icon = p.icon
           return (
-            <article key={p.id} className={`subcard elig-card ${st ? 'is-done' : 'is-pending'} ${!st && !p.available ? 'is-unavailable' : ''}`} aria-disabled={!st && !p.available ? true : undefined}>
+            <article
+              key={p.id}
+              className={`subcard elig-card ${st?.expired ? 'is-expired' : st ? 'is-done' : 'is-pending'} ${!st && !p.available ? 'is-unavailable' : ''}`}
+              aria-disabled={!st && !p.available ? true : undefined}
+            >
               <div className="elig-top">
                 <span className={`elig-ic t-${p.tone}`}>
                   <Icon size={20} />
                 </span>
-                {st ? (
+                {st?.expired ? (
+                  <span className="elig-badge expired">
+                    <CalendarX2 size={13} /> Expired
+                  </span>
+                ) : st ? (
                   <span className="elig-badge done">
                     <CircleCheck size={13} /> Completed
                   </span>
@@ -201,7 +215,16 @@ function Eligibility() {
               <h5 className="elig-name">{p.title}</h5>
               <p className="elig-desc">{p.desc}</p>
               <div className="elig-foot">
-                {st ? (
+                {st?.expired ? (
+                  <>
+                    <span className="elig-meta">
+                      <Info size={13} /> Expired after 30 days without activation
+                    </span>
+                    <button className="btn btn-primary elig-cta" onClick={() => start(p.id)}>
+                      Check eligibility <ArrowRight size={15} />
+                    </button>
+                  </>
+                ) : st ? (
                   <>
                     <span className="elig-meta">
                       <CalendarDays size={13} /> Completed {longDate(st.completedAt)}
@@ -251,7 +274,7 @@ const DEVICE_FIELDS = [
 function DeviceCard({ device, status = 'active', note }) {
   const copyState = useCopy()
   const Icon = device.kind === 'mifi' ? Router : Smartphone
-  const pending = status === 'reserved'
+  const pending = status === 'reserved' || status === 'expired'
   return (
     <article className="subcard device-card">
       <header className="device-card-head">
@@ -263,8 +286,8 @@ function DeviceCard({ device, status = 'active', note }) {
           <span>{device.kind === 'mifi' ? 'Portable MiFi' : 'Smartphone'}</span>
         </div>
         {pending ? (
-          <span className="pill-pending">
-            <Clock size={12} /> Awaiting activation
+          <span className={`pill-pending ${status === 'expired' ? 'expired' : ''}`}>
+            <Clock size={12} /> {status === 'expired' ? 'Reservation expired' : 'Awaiting activation'}
           </span>
         ) : (
           <span className="pill-active">
@@ -295,7 +318,8 @@ export function DeviceInfo() {
   const { scenario, reservation } = useApp()
   const navigate = useNavigate()
 
-  if (scenario === 'new') {
+  if (scenario === 'new' || scenario === 'eligibilityExpired') {
+    const lapsed = scenario === 'eligibilityExpired'
     return (
       <section className="card">
         <SectionHead title="Device Info" sub="Details of the devices linked to your account." />
@@ -303,10 +327,14 @@ export function DeviceInfo() {
           compact
           icon={<Smartphone size={30} strokeWidth={1.6} />}
           title="No device linked yet"
-          text="Complete your profiling to reserve a device. Its model, device ID, serial number and UID will appear here once it’s assigned to you."
+          text={
+            lapsed
+              ? `${NOTICES.eligibilityExpired} Its model, device ID, serial number and UID will appear here once it’s assigned to you.`
+              : 'Complete your profiling to reserve a device. Its model, device ID, serial number and UID will appear here once it’s assigned to you.'
+          }
           action={
             <button className="btn btn-primary btn-lg" onClick={() => navigate('/get-started')}>
-              Complete Profiling <ArrowRight size={15} />
+              {lapsed ? 'Check Eligibility' : 'Complete Profiling'} <ArrowRight size={15} />
             </button>
           }
         />
@@ -337,8 +365,14 @@ export function DeviceInfo() {
           <DeviceCard
             key={d.id}
             device={d}
-            status={scenario === 'active' ? 'active' : 'reserved'}
-            note={scenario === 'reserved' ? 'The device ID, serial number and UID are assigned when your device is activated at pickup or delivery.' : null}
+            status={scenario === 'active' ? 'active' : scenario === 'reservationExpired' ? 'expired' : 'reserved'}
+            note={
+              scenario === 'reserved'
+                ? 'The device ID, serial number and UID are assigned when your device is activated at pickup or delivery.'
+                : scenario === 'reservationExpired'
+                  ? `${NOTICES.reservationExpired} The device ID, serial number and UID are assigned at activation.`
+                  : null
+            }
           />
         ))}
       </div>

@@ -1,10 +1,17 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Smartphone, Clock, UserRoundPen, Receipt, Database, Ticket, CalendarClock, MapPin, ArrowRight } from 'lucide-react'
+import { Smartphone, Clock, UserRoundPen, Receipt, Database, Ticket, CalendarClock, MapPin, ArrowRight, CircleAlert, CalendarX2, Store } from 'lucide-react'
 import { EmptyState, Steps } from './UI'
 import { ReservationModal } from '../site/ReservationModal'
 import { useApp } from '../state/AppState'
-import { RODIALL_DEVICES, STORES, agentCallLabel, collectByLabel } from '../data/mock'
+import { NOTICES, RODIALL_DEVICES, STORES, agentCallLabel, collectByLabel } from '../data/mock'
+
+/*
+ * Pre-activation customers, by portal phase (requirement: "Device Reservation Expiry and Re-eligibility"):
+ *  - Phase 2, device activation: 'reserved' and 'reservationExpired' (same prompt, plus a notice once the hold ends)
+ *  - Phase 1, run eligibility:   'new' and 'eligibilityExpired' (the run-eligibility prompt comes back)
+ */
+const ACTIVATION_PHASE = ['reserved', 'reservationExpired']
 
 const COPY = {
   reserved: {
@@ -25,7 +32,25 @@ const COPY = {
       icon: <Database size={30} strokeWidth={1.6} />,
     },
   },
+  reservationExpired: {
+    dashboard: {
+      title: 'No device assigned to you yet',
+      text: (d) => `Your approval for the ${d.device} still stands. Visit ${d.store} to activate your device. Your full dashboard unlocks once it is activated.`,
+      icon: <Smartphone size={30} strokeWidth={1.6} />,
+    },
+    history: {
+      title: 'No purchase history yet',
+      text: () => 'No device has been assigned to you yet. Your subscriptions and payments will appear here once your device is activated.',
+      icon: <Receipt size={30} strokeWidth={1.6} />,
+    },
+    storage: {
+      title: 'Storage is not available yet',
+      text: () => 'No device has been assigned to you yet. Fractional storage becomes available as soon as your device is activated.',
+      icon: <Database size={30} strokeWidth={1.6} />,
+    },
+  },
   new: {
+    cta: 'Complete Profiling',
     dashboard: {
       title: 'Your dashboard is empty',
       text: () => 'Complete your profiling to see devices matched to how you use your phone, then reserve your device. It only takes two quick questions.',
@@ -42,6 +67,36 @@ const COPY = {
       icon: <Database size={30} strokeWidth={1.6} />,
     },
   },
+  eligibilityExpired: {
+    cta: 'Check Eligibility',
+    dashboard: {
+      title: 'Your eligibility has expired',
+      text: () => 'Run eligibility again to reserve a device. Eligibility lasts 30 days from your first check, and no device was activated in that time.',
+      icon: <CalendarX2 size={30} strokeWidth={1.6} />,
+    },
+    history: {
+      title: 'No purchase history yet',
+      text: () => 'You haven’t made any purchases yet. Your subscriptions and payments will appear here.',
+      icon: <Receipt size={30} strokeWidth={1.6} />,
+    },
+    storage: {
+      title: 'Your eligibility has expired',
+      text: () => 'Run eligibility again to reserve a device. Fractional storage becomes available once your device is activated.',
+      icon: <Database size={30} strokeWidth={1.6} />,
+    },
+  },
+}
+
+/** Notice shown with the activation prompt once the 72-hour hold has ended. No date or time, by requirement. */
+export function ScenarioNotice({ text }) {
+  return (
+    <div className="scenario-notice" role="status">
+      <span className="sn-ic" aria-hidden="true">
+        <CircleAlert size={17} />
+      </span>
+      <p>{text}</p>
+    </div>
+  )
 }
 
 export function ScenarioEmpty({ area, compact }) {
@@ -51,13 +106,15 @@ export function ScenarioEmpty({ area, compact }) {
   const copy = COPY[scenario]?.[area]
   if (!copy) return null
 
-  if (scenario === 'reserved') {
+  if (ACTIVATION_PHASE.includes(scenario)) {
+    const expired = scenario === 'reservationExpired'
     const r = reservation
     const device = RODIALL_DEVICES.find((d) => d.id === r?.deviceId) || RODIALL_DEVICES[0]
     const store = STORES.find((s) => s.id === r?.storeId) || STORES[0]
     const pickup = r?.method !== 'delivery'
     return (
       <>
+        {expired && <ScenarioNotice text={NOTICES.reservationExpired} />}
         <EmptyState
           compact={compact}
           icon={copy.icon}
@@ -76,21 +133,27 @@ export function ScenarioEmpty({ area, compact }) {
                 <span className="empty-chip">
                   <Ticket size={14} /> Reservation code <b>{r?.code}</b>
                 </span>
-                <span className="empty-chip">
-                  {pickup ? <MapPin size={14} /> : <CalendarClock size={14} />}
-                  {pickup ? 'Collect by' : 'Agent call by'} <b>{pickup ? collectByLabel(r?.createdAt) : agentCallLabel(r?.createdAt)}</b>
-                </span>
+                {expired ? (
+                  <span className="empty-chip">
+                    <Store size={14} /> Activation store <b>{store.name}</b>
+                  </span>
+                ) : (
+                  <span className="empty-chip">
+                    {pickup ? <MapPin size={14} /> : <CalendarClock size={14} />}
+                    {pickup ? 'Collect by' : 'Agent call by'} <b>{pickup ? collectByLabel(r?.createdAt) : agentCallLabel(r?.createdAt)}</b>
+                  </span>
+                )}
               </div>
               <Steps steps={['Account created', 'Profiling', 'Device reserved', 'Activation']} current={3} />
             </>
           )}
         </EmptyState>
-        <ReservationModal open={open} reservation={r} onClose={() => setOpen(false)} onDone={() => setOpen(false)} />
+        <ReservationModal open={open} reservation={r} expired={expired} onClose={() => setOpen(false)} onDone={() => setOpen(false)} />
       </>
     )
   }
 
-  // new user (profiling not completed)
+  // Run-eligibility phase: new customers, and customers whose 30-day eligibility has expired
   const showCta = area !== 'history'
   return (
     <EmptyState
@@ -101,7 +164,7 @@ export function ScenarioEmpty({ area, compact }) {
       action={
         showCta ? (
           <button className="btn btn-primary btn-lg" onClick={() => navigate('/get-started')}>
-            Complete Profiling <ArrowRight size={15} />
+            {COPY[scenario].cta} <ArrowRight size={15} />
           </button>
         ) : null
       }

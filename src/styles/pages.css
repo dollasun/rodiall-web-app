@@ -596,3 +596,20 @@ html[data-theme='dark'] .pr-tag.privacy { color: #8fe0b6; }
 .support-card { display: flex; flex-direction: column; }
 .support-card .side-text { margin-bottom: 16px; }
 .support-card .support-box { margin-top: auto; }
+
+/* ============ Reservation / eligibility expiry ============ */
+.scenario-notice {
+  display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 12px;
+  background: var(--warning-bg); border: 1px solid var(--warning-border); color: var(--text);
+}
+.scenario-notice .sn-ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex-shrink: 0; background: var(--surface); color: var(--warning); border: 1px solid var(--warning-border); }
+.scenario-notice p { font-size: 14px; line-height: 1.55; color: var(--text); padding-top: 4px; }
+.elig-card.is-expired { border-top: 3px solid var(--danger); padding-top: 18px; }
+.elig-badge.expired { color: var(--danger); background: var(--danger-bg); border-color: var(--danger-border); }
+.pill-pending.expired { color: #c4320a; background: #fff6ed; border-color: #fed7aa; }
+html[data-theme='dark'] .pill-pending.expired { color: #fdba74; background: rgba(247, 144, 9, 0.14); border-color: rgba(247, 144, 9, 0.35); }
+@media (max-width: 760px) {
+  .scenario-notice { padding: 12px 14px; }
+  .scenario-notice p { font-size: 13.5px; }
+  .elig-card.is-expired { padding-top: 14px; }
+}

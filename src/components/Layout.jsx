@@ -40,7 +40,13 @@ export function AppLayout() {
 
 function Sidebar({ open, onClose, onLogout }) {
   const { unread, scenario } = useApp()
-  const sub = scenario === 'active' ? `Device id: ${USER.deviceId}` : scenario === 'reserved' ? 'Device: Reserved' : 'Device: Not assigned'
+  const sub =
+    {
+      active: `Device id: ${USER.deviceId}`,
+      reserved: 'Device: Reserved',
+      reservationExpired: 'Reservation expired',
+      eligibilityExpired: 'Eligibility expired',
+    }[scenario] || 'Device: Not assigned'
   return (
     <aside className={`sidebar ${open ? 'open' : ''}`} aria-label="Main navigation">
       <div className="sidebar-logo">

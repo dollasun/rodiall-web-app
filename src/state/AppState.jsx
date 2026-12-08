@@ -4,9 +4,11 @@ import { DEFAULT_CARDS, DEFAULT_RESERVATION, seedNotifications } from '../data/m
 
 /**
  * scenario:
- *  - 'active'   : onboarding complete, device assigned & activated (full dashboard)
- *  - 'reserved' : profiling complete, device reserved but not yet activated / assigned
- *  - 'new'      : account created, profiling not yet done
+ *  - 'active'             : onboarding complete, device assigned & activated (full dashboard)
+ *  - 'reserved'           : eligibility run, device reserved and held for 72 hours, not yet activated
+ *  - 'reservationExpired' : the 72-hour hold ended without activation; activation is subject to stock
+ *  - 'eligibilityExpired' : 30 days since the first eligibility run with no activation; must run eligibility again
+ *  - 'new'                : account created, eligibility (profiling) not yet run
  */
 const KEY = 'rodiall-app-state-v1'
 
@@ -60,12 +62,17 @@ export function AppStateProvider({ children }) {
     return {
       set,
       setScenario: (scenario, reservation) =>
-        set((s) => ({
-          scenario,
-          reservation:
-            scenario === 'new' ? null : reservation || s.reservation || { ...DEFAULT_RESERVATION, createdAt: new Date().toISOString() },
-          notifications: seedNotifications(scenario),
-        })),
+        set((s) => {
+          if (scenario === 'new') return { scenario, reservation: null, notifications: seedNotifications(scenario) }
+          // A booking passed in (a real reservation) is kept as is. When previewing a status, the existing
+          // booking (store, device, code) is re-timed so the status is consistent: Reserved = inside the
+          // 72-hour hold, Reservation Expired = hold ended, Eligibility Expired = past the 30-day window.
+          const daysAgo = { reserved: 0, reservationExpired: 4, eligibilityExpired: 35 }[scenario]
+          const base = reservation || s.reservation || DEFAULT_RESERVATION
+          const keepTiming = Boolean(reservation) || daysAgo === undefined
+          const next = keepTiming ? base : { ...base, createdAt: new Date(Date.now() - daysAgo * 864e5).toISOString() }
+          return { scenario, reservation: next, notifications: seedNotifications(scenario) }
+        }),
       toggleTheme: () => set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
       addNotification: (n) =>
         set((s) => ({ notifications: [{ id: `x${Date.now()}`, at: new Date().toISOString(), read: false, ...n }, ...s.notifications] })),

@@ -207,3 +207,11 @@
   .rd-success { padding: 22px 16px 18px; }
   .rd-about h1 { font-size: 28px; }
 }
+
+/* Re-eligibility (eligibility expired) */
+.rd-notice { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0 4px; padding: 12px 14px; border-radius: 10px; background: #fef3f2; border: 1px solid #fecdca; color: #912018; }
+.rd-notice svg { flex-shrink: 0; margin-top: 1px; color: #d92d20; }
+.rd-notice p { font-size: 13px; line-height: 1.5; }
+.rd-store-fixed { margin-top: 0; }
+.rd-hint { font-size: 11.5px; color: #6f747c; margin-top: 8px; }
+.rds-alert { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: #fff4d6; color: #b7791f; box-shadow: 0 0 0 10px #fffbeb; margin: 10px 0 8px; }

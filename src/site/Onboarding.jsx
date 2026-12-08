@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Download, Link2, CirclePlay, MessageSquare, MapPin, Store, House, Smartphone, Check, X, Bell } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Link2, CirclePlay, MessageSquare, MapPin, Store, House, Smartphone, Check, X, Bell, CircleAlert } from 'lucide-react'
 import { AppTile, FlyingBox, PhoneMockup, RodiallLogo } from '../components/Brand'
 import { Modal, Popover, useToggle } from '../components/UI'
 import { ReservationModal } from './ReservationModal'
-import { RODIALL_DEVICES, STORES, deliveryAvailable, makeReservationCode, nearestStore, ugx } from '../data/mock'
+import { NOTICES, RODIALL_DEVICES, STORES, deliveryAvailable, makeReservationCode, nearestStore, ugx } from '../data/mock'
 import { useApp, useToast } from '../state/AppState'
 
 const APPS = [
@@ -41,7 +41,9 @@ function Radio({ on }) {
 
 export default function Onboarding() {
   const navigate = useNavigate()
-  const { setScenario } = useApp()
+  const { setScenario, scenario, reservation: previous } = useApp()
+  // Re-eligibility: location and store are not collected again; the booking reuses the store on the profile.
+  const rerun = scenario === 'eligibilityExpired' && !!previous
   const [apps, setApps] = useState(() => new Set())
   const [usage, setUsage] = useState(null)
   const [deviceIdx, setDeviceIdx] = useState(0)
@@ -86,6 +88,12 @@ export default function Onboarding() {
               <i className={stepTwo ? 'on' : ''} />
             </div>
           </div>
+          {rerun && (
+            <div className="rd-notice" role="status">
+              <CircleAlert size={16} aria-hidden="true" />
+              <p>{NOTICES.eligibilityExpired}</p>
+            </div>
+          )}
           <h1 className="rd-title">Two quick questions, one great phone</h1>
           <hr className="rd-hr" />
 
@@ -156,6 +164,8 @@ export default function Onboarding() {
         open={modalOpen && !reservation}
         device={device}
         deviceIdx={deviceIdx}
+        rerun={rerun}
+        previous={previous}
         onClose={() => setModalOpen(false)}
         onReserved={(r) => setReservation(r)}
       />
@@ -181,7 +191,7 @@ const SLIDES = [
   { view: 'front', wallpaper: 'sunset' },
 ]
 
-function DeviceModal({ open, device, deviceIdx, onClose, onReserved }) {
+function DeviceModal({ open, device, deviceIdx, onClose, onReserved, rerun = false, previous = null }) {
   const toast = useToast()
   const [slide, setSlide] = useState(0)
   const [address, setAddress] = useState('')
@@ -211,7 +221,8 @@ function DeviceModal({ open, device, deviceIdx, onClose, onReserved }) {
   const locating = address.trim().length >= 4 && address !== debounced
   const deliveryOK = !hasAddress || deliveryAvailable(debounced)
   const autoStore = useMemo(() => nearestStore(debounced), [debounced])
-  const store = STORES.find((s) => s.id === storeId) || autoStore
+  const profileStore = rerun ? STORES.find((s) => s.id === previous?.storeId) || STORES[0] : null
+  const store = profileStore || STORES.find((s) => s.id === storeId) || autoStore
 
   useEffect(() => {
     setStoreId(null)
@@ -224,18 +235,18 @@ function DeviceModal({ open, device, deviceIdx, onClose, onReserved }) {
     }
   }, [deliveryOK, method])
 
-  const canSubmit = hasAddress && !locating && agree && (method === 'pickup' || deliveryOK) && !submitting
+  const canSubmit = rerun ? agree && !submitting : hasAddress && !locating && agree && (method === 'pickup' || deliveryOK) && !submitting
 
   const submit = () => {
     setSubmitting(true)
     setTimeout(() => {
       onReserved({
         deviceId: device.id,
-        method,
+        method: rerun ? 'pickup' : method,
         code: makeReservationCode(),
-        address: debounced.trim().replace(/\.$/, ''),
+        address: rerun ? previous.address : debounced.trim().replace(/\.$/, ''),
         storeId: store.id,
-        createdAt: new Date().toISOString(),
+        createdAt: new Date().toISOString(), // new 72-hour hold and a new 30-day eligibility window
       })
     }, 900)
   }
@@ -279,6 +290,26 @@ function DeviceModal({ open, device, deviceIdx, onClose, onReserved }) {
               ))}
             </div>
 
+            {rerun ? (
+              <>
+                <p className="rd-label">Your store</p>
+                <div className="rd-store rd-store-fixed fade-in">
+                  <p className="rd-store-head">Available at your store ({store.left} devices left)</p>
+                  <div className="rd-store-row">
+                    <span className="rd-store-ic">
+                      <Store size={16} />
+                    </span>
+                    <div className="rd-store-info">
+                      <strong>{store.name}</strong>
+                      <span>{store.address}</span>
+                      <span className="rd-store-hours">Open: {store.hours}</span>
+                    </div>
+                  </div>
+                </div>
+                <p className="rd-hint">Your device is reserved at the store on your profile.</p>
+              </>
+            ) : (
+              <>
             <label className="rd-label" htmlFor="rd-address">Where do you live? <span className="rd-req">*</span></label>
             <div className="rd-input">
               <MapPin size={14} />
@@ -367,6 +398,8 @@ function DeviceModal({ open, device, deviceIdx, onClose, onReserved }) {
               </div>
             )}
             </div>
+              </>
+            )}
 
             <label className="rd-check">
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
@@ -380,10 +413,10 @@ function DeviceModal({ open, device, deviceIdx, onClose, onReserved }) {
             </label>
 
             <button className="rd-btn rd-btn-primary rd-submit" disabled={!canSubmit} onClick={submit}>
-              {submitting ? <span className="spinner" /> : method === 'pickup' ? 'Confirm Pickup' : 'Request Home Delivery'}
+              {submitting ? <span className="spinner" /> : rerun || method === 'pickup' ? 'Confirm Pickup' : 'Request Home Delivery'}
             </button>
             <p className="rd-caption">
-              {!hasAddress && !locating ? 'Enter your address to continue. ' : !agree ? 'Accept the terms to continue. ' : ''}Pay at Device Activation.
+              {!rerun && !hasAddress && !locating ? 'Enter your address to continue. ' : !agree ? 'Accept the terms to continue. ' : ''}Pay at Device Activation.
             </p>
           </div>
         </div>

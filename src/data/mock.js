@@ -276,8 +276,20 @@ export function deliveryAvailable(address = '') {
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+// Reservation lifecycle (see "Device Reservation Expiry and Re-eligibility"):
+// a reserved device is held for 72 hours from booking; eligibility lasts 30 days from the first run.
+export const HOLD_HOURS = 72
+export const ELIGIBILITY_DAYS = 30
+
+// Portal notices, worded as the requirement specifies (no dates or times).
+export const NOTICES = {
+  reservationExpired: 'Your reservation has expired. Activation is now subject to stock. Please visit your activation agent.',
+  eligibilityExpired: 'Your eligibility has expired. Run eligibility again to reserve a device.',
+}
+
+/** End of the 72-hour hold, e.g. "Monday, Nov 9". */
 export function collectByLabel(iso) {
-  const d = new Date(new Date(iso).getTime() + 864e5)
+  const d = new Date(new Date(iso).getTime() + HOLD_HOURS * 36e5)
   return `${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}`
 }
 export function agentCallLabel(iso) {
@@ -329,6 +341,18 @@ const SEEDS = {
     { id: 'r2', tone: 'info', icon: 'message', ago: 0, read: false, cat: 'Device', title: 'Activation details sent', body: `An SMS with your reservation code and activation details was sent to ${USER.phone}.` },
     { id: 'r3', tone: 'info', icon: 'clipboard-check', ago: 5, read: true, cat: 'Account', title: 'Profiling completed', body: 'Thanks for answering a few questions. We matched you with a phone that fits how you use your device.' },
     { id: 'r4', tone: 'info', icon: 'user', ago: 30, read: true, cat: 'Account', title: 'Welcome to Rodiall', body: 'Your account has been created successfully.' },
+  ],
+  // M3 is sent when the hold ends (booked 4 days ago in this preview, so it ended yesterday).
+  reservationExpired: [
+    { id: 'x1', tone: 'warning', icon: 'clock', ago: 1440, read: false, cat: 'Device', title: 'Reservation expired', body: 'Your reservation has expired. Activation is now subject to stock. Please visit your agent.', action: { label: 'View activation details', to: '/dashboard' } },
+    { id: 'x2', tone: 'info', icon: 'clipboard-check', ago: 5760, read: true, cat: 'Account', title: 'Profiling completed', body: 'Thanks for answering a few questions. We matched you with a phone that fits how you use your device.' },
+    { id: 'x3', tone: 'info', icon: 'user', ago: 5790, read: true, cat: 'Account', title: 'Welcome to Rodiall', body: 'Your account has been created successfully.' },
+  ],
+  // M4 is sent 30 days after the first eligibility run (here: 35 days ago), with no activation or upfront payment.
+  eligibilityExpired: [
+    { id: 'e1', tone: 'danger', icon: 'clipboard-list', ago: 7200, read: false, cat: 'Account', title: 'Eligibility expired', body: 'Your eligibility has expired. Run eligibility again to reserve a device.', action: { label: 'Check eligibility', to: '/get-started' } },
+    { id: 'e2', tone: 'warning', icon: 'clock', ago: 46080, read: true, cat: 'Device', title: 'Reservation expired', body: 'Your reservation has expired. Activation is now subject to stock. Please visit your agent.' },
+    { id: 'e3', tone: 'info', icon: 'user', ago: 50430, read: true, cat: 'Account', title: 'Welcome to Rodiall', body: 'Your account has been created successfully.' },
   ],
   new: [
     { id: 'w1', tone: 'warning', icon: 'clipboard-list', ago: 0, read: false, cat: 'Account', title: 'Complete your profiling', body: 'Answer two quick questions so we can match and reserve the right device for you.', action: { label: 'Complete profiling', to: '/get-started' } },
