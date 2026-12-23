@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Download, Link2, CirclePlay, MessageSquare, 
 import { AppTile, FlyingBox, PhoneMockup, RodiallLogo } from '../components/Brand'
 import { Modal, Popover, useToggle } from '../components/UI'
 import { ReservationModal } from './ReservationModal'
-import { NOTICES, RODIALL_DEVICES, STORES, deliveryAvailable, makeReservationCode, nearestStore, ugx } from '../data/mock'
+import { NOTICES, RODIALL_DEVICES, STORES, deliveryAvailable, makeReservationCode, nearestStore, naira } from '../data/mock'
 import { useApp, useToast } from '../state/AppState'
 
 const APPS = [
@@ -147,7 +147,7 @@ export default function Onboarding() {
             <div className="rd-device-head">
               <h3>{device.short}</h3>
               <div className="rd-price">
-                <strong>{ugx(device.price)}</strong>
+                <strong>{naira(device.price)}</strong>
                 <span>Pay at device activation</span>
               </div>
             </div>
@@ -281,7 +281,7 @@ function DeviceModal({ open, device, deviceIdx, onClose, onReserved, rerun = fal
           <div className="rd-form">
             <h2 className="rd-dev-name">{device.name}</h2>
             <div className="rd-dev-price">
-              <strong>{ugx(device.price)}</strong>
+              <strong>{naira(device.price)}</strong>
               <span>Pay at device activation</span>
             </div>
             <div className="rd-chips">

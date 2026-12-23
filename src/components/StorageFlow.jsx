@@ -3,7 +3,7 @@ import { ArrowLeftRight, Clock, Copy, CreditCard, Ellipsis, FileDown, Hash, Land
 import { Modal, ModalHeader, StatusBadge, SuccessBadge, Switch } from './UI'
 import { CardGlyph, MomoGlyph } from './CheckoutModal'
 import { useApp, useToast } from '../state/AppState'
-import { USER, ugx } from '../data/mock'
+import { USER, naira } from '../data/mock'
 import { downloadReceipt } from '../data/utils'
 import {
   MERCHANT,
@@ -97,9 +97,9 @@ export function StorageFlowProvider({ children }) {
       const tail = sub ? (next.sub?.auto ? `It renews on ${fmtLong(next.sub.renew)}.` : `It ends on ${fmtLong(next.sub.renew)}.`) : 'One-off storage does not expire.'
       addNotification({ tone: 'success', icon: 'database', cat: 'Storage', title: sub ? 'Storage subscription active' : 'Storage purchase successful', body: `${h.gb} GB has been added to your phone. ${tail}`, action: { label: 'View storage', to: '/storage' } })
     } else if (h.status === 'Failed') {
-      addNotification({ tone: 'danger', icon: 'card', cat: 'Storage', title: 'Storage payment failed', body: `Your payment of ${ugx(h.cost)} for ${what} did not go through. No storage was added.`, action: { label: 'Try again', to: '/storage' } })
+      addNotification({ tone: 'danger', icon: 'card', cat: 'Storage', title: 'Storage payment failed', body: `Your payment of ${naira(h.cost)} for ${what} did not go through. No storage was added.`, action: { label: 'Try again', to: '/storage' } })
     } else {
-      addNotification({ tone: 'warning', icon: 'clock', cat: 'Storage', title: 'Storage payment is being confirmed', body: `We are confirming your payment of ${ugx(h.cost)} for ${what}. You do not need to pay again.`, action: { label: 'View payments', to: '/purchase-history?tab=payments' } })
+      addNotification({ tone: 'warning', icon: 'clock', cat: 'Storage', title: 'Storage payment is being confirmed', body: `We are confirming your payment of ${naira(h.cost)} for ${what}. You do not need to pay again.`, action: { label: 'View payments', to: '/purchase-history?tab=payments' } })
     }
   }
 
@@ -182,7 +182,7 @@ function CheckoutSheet({ co, setCo, card, st, onClose, onPay, onPaystack }) {
         <div className="modal-body st-busy" role="status">
           <span className="st-spin" aria-hidden="true" />
           <b>{momo ? 'Approve on your phone' : 'Confirming your payment'}</b>
-          <p>{momo ? `Enter your MoMo PIN on ${USER.primaryPhone} to pay ${ugx(it.cost)}.` : 'This takes a few seconds.'}</p>
+          <p>{momo ? `Enter your MoMo PIN on ${USER.primaryPhone} to pay ${naira(it.cost)}.` : 'This takes a few seconds.'}</p>
         </div>
       </Modal>
     )
@@ -201,7 +201,7 @@ function CheckoutSheet({ co, setCo, card, st, onClose, onPay, onPaystack }) {
             {o.tone === 'ok' ? <SuccessBadge size={88} /> : <span className={`st-badge ${o.tone}`}><Icon size={26} /></span>}
             <h3>{o.title}</h3>
             <p>{o.text(h, co.left)}</p>
-            {!bad && <strong className="st-amt">{ugx(h.cost)}</strong>}
+            {!bad && <strong className="st-amt">{naira(h.cost)}</strong>}
           </div>
           {bad ? (
             <div className="modal-actions">
@@ -234,12 +234,12 @@ function CheckoutSheet({ co, setCo, card, st, onClose, onPay, onPaystack }) {
     ? `Ends ${fmtLong(renewOn)}. You will not be charged again.`
     : co.method === 'paystack'
       ? `Renews ${fmtLong(renewOn)} if you pay by card. If not, we will remind you to pay.`
-      : `${ugx(it.cost)} on ${fmtLong(renewOn)}, then every ${it.cy === 'y' ? 'year' : 'month'}. ${co.method === 'momo' ? 'You approve each one on MoMo.' : 'Turn off anytime.'}`
+      : `${naira(it.cost)} on ${fmtLong(renewOn)}, then every ${it.cy === 'y' ? 'year' : 'month'}. ${co.method === 'momo' ? 'You approve each one on MoMo.' : 'Turn off anytime.'}`
   const rows = [
     ['Plan', sub ? (it.cy === 'y' ? 'Annual subscription' : 'Monthly subscription') : 'One-off storage'],
     ['Size', `${it.gb} GB`],
-    ...(sub ? [] : [[`Subtotal (${ugx(1000)} per GB)`, ugx(it.full)]]),
-    ...(it.off ? [[sub ? `Annual discount (${it.off}%)` : `Discount (${it.off}%)`, <span key="d" className="st-good">-{ugx(it.full - it.cost)}</span>]] : []),
+    ...(sub ? [] : [[`Subtotal (${naira(1000)} per GB)`, naira(it.full)]]),
+    ...(it.off ? [[sub ? `Annual discount (${it.off}%)` : `Discount (${it.off}%)`, <span key="d" className="st-good">-{naira(it.full - it.cost)}</span>]] : []),
     ...(sub ? [['Billed for', it.cy === 'y' ? '12 months' : '1 month'], [co.auto ? 'Next renewal' : 'Ends', fmtLong(renewOn)]] : [['Validity', 'Does not expire']]),
     ['Date', fmtTable(st.clock)],
   ]
@@ -259,7 +259,7 @@ function CheckoutSheet({ co, setCo, card, st, onClose, onPay, onPaystack }) {
             ))}
             <div className="detail-row st-total">
               <span className="k">{sub ? 'Pay today' : 'Total'}</span>
-              <span className="v">{ugx(it.cost)}</span>
+              <span className="v">{naira(it.cost)}</span>
             </div>
           </div>
         </div>
@@ -312,7 +312,7 @@ function CheckoutSheet({ co, setCo, card, st, onClose, onPay, onPaystack }) {
             Cancel
           </button>
           <button className="btn btn-primary btn-lg" onClick={onPay}>
-            Pay {ugx(it.cost)}
+            Pay {naira(it.cost)}
           </button>
         </div>
       </div>
@@ -356,7 +356,7 @@ function PaystackPage({ add, amount, onBack, onPick, onAdded }) {
           ) : (
             <>
               <span className="ps-k">Paystack opens here for</span>
-              <strong className="ps-amt">{ugx(amount)}</strong>
+              <strong className="ps-amt">{naira(amount)}</strong>
               <span className="ps-k">to {MERCHANT}</span>
               <div className="ps-list">
                 {PS_WAYS.map(([k, Icon, label]) => (
@@ -434,7 +434,7 @@ function DetailsSheet({ h, st, onClose, onAuto, onRetry }) {
       <ModalHeader title="Purchase Details" onClose={onClose} id={hid} />
       <div className="modal-body">
         <div className="st-outcome compact">
-          <strong className="st-amt">{ugx(h.cost)}</strong>
+          <strong className="st-amt">{naira(h.cost)}</strong>
           <p>{purpose(h)} · {fmtLong(h.date)}</p>
         </div>
         {live && (

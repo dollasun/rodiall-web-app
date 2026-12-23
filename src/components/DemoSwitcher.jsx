@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { CalendarClock, FlaskConical, RotateCcw } from 'lucide-react'
 import { Popover, useToggle } from './UI'
 import { useApp, useToast } from '../state/AppState'
-import { ugx } from '../data/mock'
+import { naira } from '../data/mock'
 import { CUSTOMER_STATES, OUTCOMES, fmtLong, renewalDate, runRenewal, seedStorage } from '../data/storage'
 
 export const SCENARIOS = [
@@ -95,8 +95,8 @@ function StoragePreview() {
     const { next, event, rec } = runRenewal(st, card?.last4)
     setStorage(next)
     const s = next.sub
-    if (event === 'renewed') addNotification({ tone: 'success', icon: 'database', cat: 'Storage', title: 'Storage subscription renewed', body: `${ugx(rec.cost)} was paid for ${rec.gb} GB. It renews again on ${fmtLong(s.renew)}.`, action: { label: 'View storage', to: '/storage' } })
-    else if (event === 'failed') addNotification({ tone: 'danger', icon: 'card', cat: 'Storage', title: 'Storage renewal failed', body: `We could not take ${ugx(rec.cost)} for your ${rec.gb} GB plan. Pay by ${fmtLong(s.grace)} to keep it.`, action: { label: 'Pay now', to: '/storage' } })
+    if (event === 'renewed') addNotification({ tone: 'success', icon: 'database', cat: 'Storage', title: 'Storage subscription renewed', body: `${naira(rec.cost)} was paid for ${rec.gb} GB. It renews again on ${fmtLong(s.renew)}.`, action: { label: 'View storage', to: '/storage' } })
+    else if (event === 'failed') addNotification({ tone: 'danger', icon: 'card', cat: 'Storage', title: 'Storage renewal failed', body: `We could not take ${naira(rec.cost)} for your ${rec.gb} GB plan. Pay by ${fmtLong(s.grace)} to keep it.`, action: { label: 'Pay now', to: '/storage' } })
     else addNotification({ tone: 'info', icon: 'database', cat: 'Storage', title: 'Storage subscription ended', body: `Your ${s.gb} GB plan has ended. Your files are safe. Renew to keep saving new ones.`, action: { label: 'Renew', to: '/storage' } })
     toast(`It is now ${fmtLong(next.clock)}`, { type: 'info' })
   }

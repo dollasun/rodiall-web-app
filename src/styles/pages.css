@@ -768,3 +768,27 @@ html[data-theme='dark'] .st-plan-ic { color: var(--primary); }
   .st-buy { order: 2; }
   .st-left > .st-recent { order: 3; }
 }
+
+/* single storage card (yellow, like the dashboard's storage figures) */
+.st-summary { background: linear-gradient(115deg, #f6c935, #f9da6d); color: #141b34; border-radius: 12px; padding: 22px 24px 20px; }
+.st-sum-top { display: flex; align-items: center; justify-content: space-between; }
+.st-sum-top h3 { font-size: 16px; font-weight: 700; }
+.st-sum-left { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
+.st-sum-left strong { font-size: 44px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
+.st-sum-left span { font-size: 17px; font-weight: 500; }
+.st-sum-bar { height: 10px; border-radius: 6px; background: rgba(20, 27, 52, 0.16); overflow: hidden; margin: 14px 0 10px; }
+.st-sum-bar i { display: block; height: 100%; border-radius: 6px; background: #141b34; transform-origin: left center; animation: growX 0.8s 0.15s var(--ease-out, ease-out) both; transition: width 0.6s ease; }
+.st-sum-use { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; }
+.st-sum-use b, .st-sum-parts dd { font-weight: 700; }
+.st-sum-parts { display: flex; justify-content: space-between; gap: 12px; margin: 14px 0 0; padding-top: 14px; border-top: 1px solid rgba(20, 27, 52, 0.14); }
+.st-sum-parts > div:last-child:not(:first-child) { text-align: right; }
+.st-sum-parts dt { font-size: 13px; font-weight: 500; }
+.st-sum-parts dd { margin: 2px 0 0; font-size: 15px; }
+@media (max-width: 760px) {
+  .st-summary { padding: 16px 18px; }
+  .st-sum-left strong { font-size: 36px; }
+  .st-sum-left span { font-size: 15px; }
+  .st-sum-use { font-size: 13px; }
+  .st-sum-parts dt { font-size: 12px; }
+  .st-sum-parts dd { font-size: 14px; }
+}

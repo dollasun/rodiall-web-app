@@ -1,6 +1,6 @@
 import { MessageCircle, Smartphone, UserCheck, CreditCard, Clock } from 'lucide-react'
 import { Modal, SuccessBadge } from '../components/UI'
-import { RODIALL_DEVICES, STORES, USER, agentCallLabel, collectByLabel, ugx } from '../data/mock'
+import { RODIALL_DEVICES, STORES, USER, agentCallLabel, collectByLabel, naira } from '../data/mock'
 
 /**
  * "You're All Set!" (pickup) / "Delivery Requested!" (home delivery).
@@ -12,7 +12,7 @@ export function ReservationModal({ open, onClose, reservation, onDone, expired =
   const device = RODIALL_DEVICES.find((d) => d.id === reservation.deviceId) || RODIALL_DEVICES[0]
   const store = STORES.find((s) => s.id === reservation.storeId) || STORES[0]
   const pickup = reservation.method === 'pickup'
-  const price = ugx(device.price)
+  const price = naira(device.price)
 
   const storeHours = store.hours.replace('09AM', '9AM').replace('06PM', '6PM')
   const storeAddress = store.address.replace(/\.$/, '').replace('Nakawa Division', 'Nakawa, Division')

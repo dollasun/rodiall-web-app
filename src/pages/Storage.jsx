@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { ChevronRight, Cloud, HardDrive, Minus, Plus, RefreshCw, TriangleAlert } from 'lucide-react'
+import { ChevronRight, Cloud, CloudCheck, Minus, Plus, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { TopBar } from '../components/Layout'
 import { ScenarioEmpty } from '../components/ScenarioEmpty'
 import { StatusBadge, Switch } from '../components/UI'
 import { useStorageFlow } from '../components/StorageFlow'
 import { useApp, useToast } from '../state/AppState'
-import { ugx } from '../data/mock'
+import { naira } from '../data/mock'
 import {
   BASE_GB,
   CAPACITY_GB,
@@ -60,42 +60,40 @@ function StorageSummary({ st }) {
   const open = openGb(st)
   const left = leftGb(st)
   const usedPct = Math.min(100, (st.used / open) * 100)
+  const parts = [
+    ['Base storage', BASE_GB, true],
+    ['Purchased', st.once, offersOnce(st) || st.once > 0],
+    ['On subscription', subGb(st), offersSub(st) || subGb(st) > 0],
+  ].filter((x) => x[2])
   return (
-    <section className="card" aria-label="Your storage">
-      <h3 className="card-title" style={{ marginBottom: 14 }}>Storage</h3>
-      <div className="storage-grid">
-        <div className="st-card st-yellow">
-          <div className="st-top">
-            <span className="st-label">Storage left</span>
-            <Cloud size={16} />
-          </div>
-          <strong className="st-value">{left} GB</strong>
-          <div className="st-bar" role="img" aria-label={`${st.used} GB used of ${open} GB open`}>
-            <i style={{ width: `${usedPct}%` }} />
-          </div>
-          <div className="st-legend">
-            <span>Used: <b>{st.used} GB</b></span>
-            <span>Open in total: <b>{open} GB</b></span>
-          </div>
-        </div>
-        <div className="st-card st-plain">
-          <div className="st-top">
-            <span className="st-label">Open storage</span>
-            <HardDrive size={16} />
-          </div>
-          <strong className="st-value">
-            <span className="muted">{open}</span> / {CAPACITY_GB} GB
-          </strong>
-          <div className="st-bar thin" role="img" aria-label={`${open} GB of ${CAPACITY_GB} GB open`}>
-            <i style={{ width: `${(open / CAPACITY_GB) * 100}%` }} />
-          </div>
-          <div className="st-legend">
-            <span>Base: <b>{BASE_GB} GB</b></span>
-            {(offersOnce(st) || st.once > 0) && <span>Purchased: <b>{st.once} GB</b></span>}
-            {(offersSub(st) || subGb(st) > 0) && <span>Subscription: <b>{subGb(st)} GB</b></span>}
-          </div>
-        </div>
+    <section className="st-summary" aria-label="Your storage">
+      <div className="st-sum-top">
+        <h3>Storage</h3>
+        <CloudCheck size={22} aria-hidden="true" />
       </div>
+      <div className="st-sum-left">
+        <strong>{left} GB</strong>
+        <span>left</span>
+      </div>
+      <div className="st-sum-bar" role="img" aria-label={`${st.used} GB used of ${open} GB open`}>
+        <i style={{ width: `${usedPct}%` }} />
+      </div>
+      <div className="st-sum-use">
+        <span>
+          <b>{st.used} GB</b> used
+        </span>
+        <span>
+          <b>{open} GB</b> open in total
+        </span>
+      </div>
+      <dl className="st-sum-parts">
+        {parts.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v} GB</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   )
 }
@@ -135,7 +133,7 @@ function PlanCard({ st }) {
   const line = s.auto
     ? s.next
       ? `Changes to ${s.next.gb} GB ${cycleWord(s.next.cy)} on ${fmtLong(s.renew)}`
-      : `Renews ${fmtLong(s.renew)} for ${ugx(s.price)}`
+      : `Renews ${fmtLong(s.renew)} for ${naira(s.price)}`
     : `Ends ${fmtLong(s.renew)}.${over > 0 ? ` Free up ${over} GB by then.` : ''}`
   return (
     <section className="card st-plan">
@@ -180,7 +178,7 @@ function RecentPurchases({ st }) {
                 <small>{h.id}</small>
               </span>
               <span className="st-rec-side">
-                <b>{ugx(h.cost)}</b>
+                <b>{naira(h.cost)}</b>
                 {h.status === 'Successful' ? <small>{fmtTable(h.date)}</small> : <StatusBadge status={h.status} />}
               </span>
               <ChevronRight size={16} className="st-rec-chev" aria-hidden="true" />
@@ -255,15 +253,15 @@ function BuyCard({ st }) {
             ))}
           </div>
           <div className="detail-box">
-            <Row k={`Subtotal (${ugx(RATE)} per GB)`} v={ugx(it.full)} />
-            {it.off > 0 && <Row k={`Discount (${it.off}%)`} v={<span className="st-good">-{ugx(it.full - it.cost)}</span>} />}
+            <Row k={`Subtotal (${naira(RATE)} per GB)`} v={naira(it.full)} />
+            {it.off > 0 && <Row k={`Discount (${it.off}%)`} v={<span className="st-good">-{naira(it.full - it.cost)}</span>} />}
             <Row k="Validity" v="Does not expire" />
-            <Row k="Total" v={ugx(it.cost)} total />
+            <Row k="Total" v={naira(it.cost)} total />
           </div>
           {nudge && (
             <button type="button" className="st-nudge" onClick={() => setSel((x) => ({ ...x, qty: nudge }))}>
               <span>
-                {nudge} GB costs {quote(nudge).cost === it.cost ? 'the same' : `${ugx(it.cost - quote(nudge).cost)} less`}
+                {nudge} GB costs {quote(nudge).cost === it.cost ? 'the same' : `${naira(it.cost - quote(nudge).cost)} less`}
               </span>
               <u>Get {nudge} GB</u>
             </button>
@@ -272,7 +270,7 @@ function BuyCard({ st }) {
       )
       action = (
         <button className="btn btn-primary btn-lg btn-block" onClick={() => flow.openCheckout(it)}>
-          Buy {qty} GB for {ugx(it.cost)}
+          Buy {qty} GB for {naira(it.cost)}
         </button>
       )
     }
@@ -302,9 +300,9 @@ function BuyCard({ st }) {
                 <span className={`radio ${on ? 'on' : ''}`} />
                 <strong>{p.gb} GB</strong>
                 <span className="st-tile-price">
-                  {ugx(q.cost)} <small>{perWord(sel.cy)}</small>
+                  {naira(q.cost)} <small>{perWord(sel.cy)}</small>
                 </span>
-                {tag ? <small className="st-tile-tag">{tag}</small> : q.off > 0 ? <small className="st-good">You save {ugx(q.full - q.cost)}</small> : null}
+                {tag ? <small className="st-tile-tag">{tag}</small> : q.off > 0 ? <small className="st-good">You save {naira(q.full - q.cost)}</small> : null}
               </button>
             )
           })}
@@ -333,7 +331,7 @@ function BuyCard({ st }) {
           <p className="st-note">
             {set
               ? `You move to ${it.gb} GB ${cycleWord(it.cy)} on ${fmtLong(s.renew)}.`
-              : `Nothing to pay today. From ${fmtLong(s.renew)} you pay ${ugx(it.cost)} ${perWord(it.cy)} for ${it.gb} GB.${free > 0 ? ` Free up ${free} GB before then to keep saving files.` : ''}`}
+              : `Nothing to pay today. From ${fmtLong(s.renew)} you pay ${naira(it.cost)} ${perWord(it.cy)} for ${it.gb} GB.${free > 0 ? ` Free up ${free} GB before then to keep saving files.` : ''}`}
           </p>
         </>
       )
@@ -349,18 +347,18 @@ function BuyCard({ st }) {
           {tiles}
           <div className="detail-box">
             {sel.cy === 'y' ? (
-              it.off > 0 ? <Row k={`Annual discount (${it.off}%)`} v={<span className="st-good">-{ugx(it.full - it.cost)}</span>} /> : <Row k="Billed for" v="12 months" />
+              it.off > 0 ? <Row k={`Annual discount (${it.off}%)`} v={<span className="st-good">-{naira(it.full - it.cost)}</span>} /> : <Row k="Billed for" v="12 months" />
             ) : (
               <Row k="Next renewal" v={fmtLong(addTerm(st.clock, 'm'))} />
             )}
-            <Row k="Pay today" v={ugx(it.cost)} total />
+            <Row k="Pay today" v={naira(it.cost)} total />
           </div>
         </>
       )
       const verb = it.kind === 'upgrade' ? (it.gb === s.gb ? 'Switch to annual' : 'Upgrade') : it.kind === 'renew' ? 'Renew' : 'Subscribe'
       action = (
         <button className="btn btn-primary btn-lg btn-block" onClick={() => flow.openCheckout(it)}>
-          {verb} for {ugx(it.cost)}
+          {verb} for {naira(it.cost)}
         </button>
       )
     }

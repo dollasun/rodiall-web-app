@@ -5,11 +5,11 @@
  * - Payment: Paystack (saved card, or other Paystack options: new card, transfer, bank, USSD) or MoMo.
  * Dates are ISO strings (YYYY-MM-DD) read as UTC so month maths never drifts with the time zone.
  */
-import { ugx } from './mock'
+import { naira } from './mock'
 
 export const BASE_GB = 64 // storage that ships with the phone
 export const CAPACITY_GB = 128 // the most the phone can open
-export const RATE = 1000 // one-off price per GB (UGX)
+export const RATE = 1000 // one-off price per GB (NGN)
 export const MAX_ONCE = 20 // most GB in one one-off purchase
 export const TIERS = [
   [20, 20],
@@ -251,7 +251,7 @@ export function receiptRows(st, h) {
     ['Plan type', planType(h)],
     ['Size', `${h.gb} GB`],
     ...(h.mode === 'sub' ? [['Duration', duration(h)]] : []),
-    ['Amount', ugx(h.cost)],
+    ['Amount', naira(h.cost)],
     ['Date', fmtTable(h.date)],
     ['Paid with', paidWith(h)],
     ...(r ? [r] : []),

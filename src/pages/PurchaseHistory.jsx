@@ -7,7 +7,7 @@ import { CheckoutModal, DetailsModal, MomoGlyph } from '../components/CheckoutMo
 import { retryItem, useStorageFlow } from '../components/StorageFlow'
 import { ScenarioEmpty } from '../components/ScenarioEmpty'
 import { useApp, useToast } from '../state/AppState'
-import { PAYMENTS, SUBSCRIPTIONS, USER, fmtDMY, pad2, ugx, parseDMY } from '../data/mock'
+import { PAYMENTS, SUBSCRIPTIONS, USER, fmtDMY, pad2, naira, parseDMY } from '../data/mock'
 import { METHOD, cycleWord, duration, expiryOf, fmtLong, fmtTable, isLive, paidWith, planPrice, purpose, receiptRows, renewItem, subStatus } from '../data/storage'
 import { downloadReceipt, exportCSV, matchesSearch } from '../data/utils'
 
@@ -208,7 +208,7 @@ function Subscriptions() {
     ['Subscription Type', r.type],
     ['Payment Type', r.payment],
     ['Duration', r.duration],
-    ['Amount', ugx(r.amount)],
+    ['Amount', naira(r.amount)],
     ['Date', r.date],
     ['Expiration Date', r.expiry],
     ['Status', <StatusBadge key="s" status={r.status} />],
@@ -220,7 +220,7 @@ function Subscriptions() {
     { key: 'type', label: 'Subscription  Type', primary: true },
     { key: 'payment', label: 'Payment Type' },
     { key: 'duration', label: 'Duration', sortValue: (r) => ({ '24 hours': 1, '7 Days': 7, '1 month': 30, '12 months': 365 })[r.duration] },
-    { key: 'amount', label: 'Amount', render: (r) => ugx(r.amount) },
+    { key: 'amount', label: 'Amount', render: (r) => naira(r.amount) },
     { key: 'date', label: 'Date', sortValue: (r) => parseDMY(r.date).getTime() },
     { key: 'expiry', label: 'Expiration Date', sortValue: (r) => parseDMY(r.expiry).getTime() },
     { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status === 'Successful' ? 'Successful' : r.status} /> },
@@ -274,7 +274,7 @@ function Subscriptions() {
         open={!!retry}
         onClose={() => setRetry(null)}
         title="Retry Payment"
-        details={retry ? [['Subscription Type', retry.type], ['Duration', retry.duration], ['Amount', ugx(retry.amount)], ['Date', fmtDMY(new Date())]] : []}
+        details={retry ? [['Subscription Type', retry.type], ['Duration', retry.duration], ['Amount', naira(retry.amount)], ['Date', fmtDMY(new Date())]] : []}
         onComplete={() => toast('Payment successful', { msg: `${retry?.type} subscription is now active.` })}
         successText="Your subscription has been activated."
         successCta="Done"
@@ -305,7 +305,7 @@ function Payments() {
     ['Purpose', r.type],
     ['Bundle Type', r.bundle],
     ['Payment Method', r.method],
-    ['Amount', ugx(r.amount)],
+    ['Amount', naira(r.amount)],
     ['Date Created', r.date],
     ['Status', <StatusBadge key="s" status={r.status} />],
   ]
@@ -316,12 +316,12 @@ function Payments() {
     { key: 'ref', label: 'Transaction Reference' },
     { key: 'type', label: 'Purpose', primary: true },
     { key: 'method', label: 'Payment Method' },
-    { key: 'amount', label: 'Amount', render: (r) => ugx(r.amount) },
+    { key: 'amount', label: 'Amount', render: (r) => naira(r.amount) },
     { key: 'date', label: 'Date Created', sortValue: (r) => parseDMY(r.date).getTime() },
     { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} /> },
   ]
 
-  const exportCols = columns.filter((c) => c.key !== 'action').map((c) => (c.key === 'amount' ? { ...c, label: 'Amount (UGX)', value: (r) => r.amount } : c))
+  const exportCols = columns.filter((c) => c.key !== 'action').map((c) => (c.key === 'amount' ? { ...c, label: 'Amount (NGN)', value: (r) => r.amount } : c))
 
   return (
     <>
@@ -331,10 +331,10 @@ function Payments() {
           <div className="subcard">
             <h4 className="subcard-title">Pending Payment</h4>
             {due && (
-              <button className="pending-box st-due" onClick={() => flow.openCheckout(renewItem(st))} aria-label={`Pay ${st.sub.gb} GB ${cycleWord(st.sub.cy)} storage renewal, ${ugx(st.sub.price)}`}>
+              <button className="pending-box st-due" onClick={() => flow.openCheckout(renewItem(st))} aria-label={`Pay ${st.sub.gb} GB ${cycleWord(st.sub.cy)} storage renewal, ${naira(st.sub.price)}`}>
                 <div className="pending-top">
                   <strong>{st.sub.gb} GB {cycleWord(st.sub.cy)} storage</strong>
-                  <span className="pending-amt">{ugx(st.sub.price)}</span>
+                  <span className="pending-amt">{naira(st.sub.price)}</span>
                 </div>
                 <span className="pending-valid">Renewal payment failed</span>
                 <span className="pending-desc">Pay by {fmtLong(st.sub.grace)} to keep your {st.sub.gb} GB.</span>
@@ -347,19 +347,19 @@ function Payments() {
                 <span>You have no pending payments.</span>
               </div>
             ) : (
-              <button className="pending-box" onClick={() => setPay({ pending: true })} aria-label="Pay pending PAYG 5GB, UGX 2,000">
+              <button className="pending-box" onClick={() => setPay({ pending: true })} aria-label="Pay pending PAYG 5GB, ₦2,000">
                 <div className="pending-top">
                   <strong>PAYG 5GB</strong>
-                  <span className="pending-amt">UGX 2,000</span>
+                  <span className="pending-amt">₦2,000</span>
                 </div>
                 <span className="pending-valid">Valid For 30days</span>
-                <span className="pending-desc">Get 5GB To Access Bundle Daily for UGX 2,000</span>
+                <span className="pending-desc">Get 5GB To Access Bundle Daily for ₦2,000</span>
                 <span className="pending-cta">Pay now <ArrowRight size={13} /></span>
               </button>
             )}
             {nextPay && (
               <p className="st-nextpay">
-                Next storage payment: <b>{ugx(st.sub.next ? planPrice(st.sub.next.gb, st.sub.next.cy, st.annualOff).cost : st.sub.price)}</b> on {fmtLong(st.sub.renew)},{' '}
+                Next storage payment: <b>{naira(st.sub.next ? planPrice(st.sub.next.gb, st.sub.next.cy, st.annualOff).cost : st.sub.price)}</b> on {fmtLong(st.sub.renew)},{' '}
                 {st.sub.by === 'momo' ? 'approved on MoMo' : `paid automatically${card ? ` with card ending ${card.last4}` : ''}`}.
               </p>
             )}
@@ -439,9 +439,9 @@ function Payments() {
         detailsLabel="Payment Details"
         details={
           pay?.pending
-            ? [['Subscription Type', 'PAYG'], ['Bundle', 'PAYG 5GB'], ['Description', 'Get 5GB To Access Bundle Daily'], ['Validity Period', '30 days'], ['Price', ugx(2000)], ['Date', fmtDMY(new Date())]]
+            ? [['Subscription Type', 'PAYG'], ['Bundle', 'PAYG 5GB'], ['Description', 'Get 5GB To Access Bundle Daily'], ['Validity Period', '30 days'], ['Price', naira(2000)], ['Date', fmtDMY(new Date())]]
             : pay?.row
-              ? [['Reference', pay.row.ref], ['Subscription Type', pay.row.type], ['Bundle Type', pay.row.bundle], ['Amount', ugx(pay.row.amount)], ['Date', fmtDMY(new Date())]]
+              ? [['Reference', pay.row.ref], ['Subscription Type', pay.row.type], ['Bundle Type', pay.row.bundle], ['Amount', naira(pay.row.amount)], ['Date', fmtDMY(new Date())]]
               : []
         }
         onComplete={(method) => {
