@@ -31,7 +31,7 @@ button, a, [role='button'] { -webkit-tap-highlight-color: transparent; }
     background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: saturate(1.6) blur(14px);
     -webkit-backdrop-filter: saturate(1.6) blur(14px);
   }
-  .topbar-logo { display: grid; place-items: center; color: var(--text); }
+  .topbar-logo { display: grid; place-items: center; }
   .topbar-title { font-size: 17px; font-weight: 700; }
   .topbar-right { gap: 8px; }
   .profile-chip { padding: 0; }

@@ -2,17 +2,6 @@ import { useId } from 'react'
 import { siWhatsapp, siTiktok, siYoutube, siInstagram, siFacebook, siSnapchat, siNetflix } from 'simple-icons'
 import { Landmark } from 'lucide-react'
 
-export function MtnLogo({ width = 78 }) {
-  return (
-    <svg width={width} viewBox="0 0 80 40" aria-label="MTN" role="img">
-      <ellipse cx="40" cy="20" rx="37.5" ry="17.5" fill="none" stroke="currentColor" strokeWidth="3" />
-      <text x="40" y="26.5" textAnchor="middle" fontFamily="Manrope, Arial, sans-serif" fontWeight="800" fontSize="18" fill="currentColor" letterSpacing="0.5">
-        MTN
-      </text>
-    </svg>
-  )
-}
-
 export function RodiallLogo({ height = 30, color = '#1e1b4b' }) {
   return (
     <svg height={height} viewBox="0 0 132 34" aria-label="Rodiall" role="img">

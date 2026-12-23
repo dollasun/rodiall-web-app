@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { ChartLine, ChartColumn, Tag, Database, Bell, Settings, Power, Menu, X, RotateCw, ChevronDown, ChevronRight, LogOut, UserRound } from 'lucide-react'
-import { MtnLogo } from './Brand'
+import { RodiallLogo } from './Brand'
 import { Modal, Popover, useToggle } from './UI'
 import { useApp } from '../state/AppState'
 import { USER } from '../data/mock'
@@ -51,7 +51,7 @@ function Sidebar({ open, onClose, onLogout }) {
     <aside className={`sidebar ${open ? 'open' : ''}`} aria-label="Main navigation">
       <div className="sidebar-logo">
         <NavLink to="/dashboard" aria-label="Go to dashboard">
-          <MtnLogo />
+          <RodiallLogo height={30} color="currentColor" />
         </NavLink>
       </div>
       <button className="icon-btn sidebar-close" onClick={onClose} aria-label="Close menu">
@@ -122,7 +122,7 @@ export function TopBar({ title, mobileTitle, variant = 'login' }) {
           <Menu size={20} />
         </button>
         <span className="topbar-logo">
-          <MtnLogo width={46} />
+          <RodiallLogo height={22} color="currentColor" />
         </span>
         <h1 className="topbar-title">
           <span className="t-desk">{title}</span>

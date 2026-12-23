@@ -11,7 +11,11 @@
   position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
   padding: 22px 0 26px; z-index: 40;
 }
-.sidebar-logo { padding: 0 36px; height: 44px; display: flex; align-items: center; color: var(--text); }
+.sidebar-logo { padding: 0 36px; height: 44px; display: flex; align-items: center; }
+/* Rodiall logo: yellow ring, navy wordmark (light wordmark in dark mode) */
+.sidebar-logo, .topbar-logo { color: #1e1b4b; --rd-ring: #f2b705; }
+.sidebar-logo a, .topbar-logo { line-height: 0; }
+html[data-theme='dark'] .sidebar-logo, html[data-theme='dark'] .topbar-logo { color: var(--text); }
 .sidebar-nav { margin-top: 36px; display: flex; flex-direction: column; gap: 8px; }
 .nav-item {
   position: relative; display: flex; align-items: center; gap: 12px; height: 40px;

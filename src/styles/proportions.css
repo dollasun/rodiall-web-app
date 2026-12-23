@@ -30,7 +30,7 @@
   /* ---------- shell ---------- */
   .sidebar { width: 256px; padding: 12px 0 20px; }
   .sidebar-logo { height: 40px; padding: 0 24px; }
-  .sidebar-logo svg { width: 92px; height: auto; }
+  .sidebar-logo svg { width: 112px; height: auto; }
   .sidebar-nav { margin-top: 32px; gap: 4px; }
   .nav-item { height: 44px; margin: 0 8px; padding: 0 12px; gap: 12px; font-size: 14px; font-weight: 400; border-radius: 6px; }
   .nav-item.active { font-weight: 500; }
