@@ -1,14 +1,14 @@
 import { useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowRight, Calendar, Download, SlidersHorizontal, EllipsisVertical, Eye, FileDown, RotateCcw } from 'lucide-react'
+import { ArrowRight, Calendar, Download, SlidersHorizontal, Eye, FileDown, RotateCcw } from 'lucide-react'
 import { TopBar } from '../components/Layout'
-import { ActionMenu, DataTable, PaymentCardVisual, Popover, SearchInput, StatusBadge, useToggle } from '../components/UI'
+import { DataTable, PaymentCardVisual, Popover, SearchInput, StatusBadge, useToggle } from '../components/UI'
 import { CheckoutModal, DetailsModal, MomoGlyph } from '../components/CheckoutModal'
-import { retryItem, useStorageFlow } from '../components/StorageFlow'
+import { useStorageFlow } from '../components/StorageFlow'
 import { ScenarioEmpty } from '../components/ScenarioEmpty'
 import { useApp, useToast } from '../state/AppState'
 import { PAYMENTS, SUBSCRIPTIONS, USER, fmtDMY, pad2, naira, parseDMY } from '../data/mock'
-import { METHOD, cycleWord, duration, expiryOf, fmtLong, fmtTable, isLive, paidWith, planPrice, purpose, receiptRows, renewItem, subStatus } from '../data/storage'
+import { METHOD, cycleWord, expiryOf, fmtLong, fmtTable, isLive, paidWith, planPrice, purpose, renewItem, subStatus } from '../data/storage'
 import { downloadReceipt, exportCSV, matchesSearch } from '../data/utils'
 
 const STATUS_ORDER = ['Successful', 'Active', 'Payment due', 'Pending', 'Waiting for phone', 'Expired', 'Failed']
@@ -24,9 +24,9 @@ function storageSubRows(st) {
       storage: h,
       cat: 'Storage',
       ref: h.id,
-      type: `${h.gb} GB Storage (${h.cy === 'y' ? 'Annual' : 'Monthly'})`,
+      type: `${h.gb} GB`,
       payment: h.by === 'momo' ? 'MOMO' : METHOD[h.by],
-      duration: duration(h),
+      duration: h.cy === 'y' ? 'Annual' : 'Monthly',
       amount: h.cost,
       date: fmtTable(h.date),
       expiry: fmtTable(expiryOf(st, h)),
@@ -203,49 +203,44 @@ function Subscriptions() {
   const [view, setView] = useState(null)
   const [retry, setRetry] = useState(null)
 
-  const detailRows = (r) => (r.storage ? [...receiptRows(st, r.storage), ['Status', r.status]] : [
+  const detailRows = (r) => [
     ['Reference', r.ref],
     ['Subscription Type', r.type],
     ['Payment Type', r.payment],
     ['Duration', r.duration],
-    ['Amount', naira(r.amount)],
-    ['Date', r.date],
+    ['Price', naira(r.amount)],
+    ['Date of Purchase', r.date],
     ['Expiration Date', r.expiry],
     ['Status', <StatusBadge key="s" status={r.status} />],
-  ])
-  const storageRetry = (r) => (r.status === 'Payment due' ? renewItem(st) : r.status === 'Failed' ? retryItem(st, r.storage) : null)
+  ]
 
   const columns = [
     { key: 'sn', label: 'SN' },
-    { key: 'type', label: 'Subscription  Type', primary: true },
+    { key: 'type', label: 'Subscription Type', primary: true, sortValue: (r) => (r.storage ? r.storage.gb : r.type) },
     { key: 'payment', label: 'Payment Type' },
-    { key: 'duration', label: 'Duration', sortValue: (r) => ({ '24 hours': 1, '7 Days': 7, '1 month': 30, '12 months': 365 })[r.duration] },
-    { key: 'amount', label: 'Amount', render: (r) => naira(r.amount) },
-    { key: 'date', label: 'Date', sortValue: (r) => parseDMY(r.date).getTime() },
+    { key: 'duration', label: 'Duration', sortValue: (r) => ({ '24 hours': 1, '7 Days': 7, '1 month': 30, Monthly: 30, Annual: 365 })[r.duration] },
+    { key: 'amount', label: 'Price', render: (r) => naira(r.amount) },
+    { key: 'date', label: 'Date of Purchase', sortValue: (r) => parseDMY(r.date).getTime() },
     { key: 'expiry', label: 'Expiration Date', sortValue: (r) => parseDMY(r.expiry).getTime() },
-    { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status === 'Successful' ? 'Successful' : r.status} /> },
+    { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} /> },
     {
       key: 'action',
       label: 'Action',
       sortable: false,
       className: 'col-action',
       render: (r) => (
-        <ActionMenu
-          trigger={<EllipsisVertical size={16} />}
-          items={
-            r.storage
-              ? [
-                  { label: 'View details', icon: <Eye size={14} />, onClick: () => flow.openDetails(r.id) },
-                  ...(r.storage.status === 'Successful' ? [{ label: 'Download receipt', icon: <FileDown size={14} />, onClick: () => { downloadReceipt(r, detailRows(r)); toast('Receipt downloaded') } }] : []),
-                  ...(storageRetry(r) ? ['sep', { label: r.status === 'Payment due' ? 'Pay now' : 'Retry payment', icon: <RotateCcw size={14} />, onClick: () => flow.openCheckout(storageRetry(r)) }] : []),
-                ]
-              : [
-                  { label: 'View details', icon: <Eye size={14} />, onClick: () => setView(r) },
-                  { label: 'Download receipt', icon: <FileDown size={14} />, onClick: () => { downloadReceipt(r, detailRows(r).slice(0, 7)); toast('Receipt downloaded') } },
-                  ...(r.status === 'Failed' ? ['sep', { label: 'Retry payment', icon: <RotateCcw size={14} />, onClick: () => setRetry(r) }] : []),
-                ]
-          }
-        />
+        <button
+          type="button"
+          className="view-btn"
+          onClick={(e) => {
+            e.stopPropagation()
+            if (r.storage) flow.openDetails(r.id)
+            else setView(r)
+          }}
+          aria-label={`View details of ${r.type} subscription ${r.ref}`}
+        >
+          <Eye size={14} /> View
+        </button>
       ),
     },
   ]
@@ -269,7 +264,28 @@ function Subscriptions() {
         </div>
       </div>
       <DataTable columns={columns} rows={f.filtered} pageSize={7} emptyText="No subscriptions match your filters" />
-      <DetailsModal open={!!view} onClose={() => setView(null)} title="Subscription Details" rows={view ? detailRows(view) : []} />
+      <DetailsModal
+        open={!!view}
+        onClose={() => setView(null)}
+        title="Subscription Details"
+        rows={view ? detailRows(view) : []}
+        footer={
+          view && (
+            <div className="modal-actions">
+              <button className="btn btn-ghost btn-lg" onClick={() => setView(null)}>Close</button>
+              {view.status === 'Failed' ? (
+                <button className="btn btn-primary btn-lg" onClick={() => { const r = view; setView(null); setRetry(r) }}>
+                  <RotateCcw size={15} /> Retry payment
+                </button>
+              ) : (
+                <button className="btn btn-primary btn-lg" onClick={() => { downloadReceipt(view, detailRows(view).slice(0, 7)); toast('Receipt downloaded') }}>
+                  <FileDown size={15} /> Download receipt
+                </button>
+              )}
+            </div>
+          )
+        }
+      />
       <CheckoutModal
         open={!!retry}
         onClose={() => setRetry(null)}

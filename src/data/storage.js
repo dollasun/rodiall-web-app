@@ -94,7 +94,7 @@ export const OUTCOMES = [
 ]
 
 export function seedStorage(opts = {}) {
-  const o = { who: 'none', offers: 'both', annualOff: 10, next: 'ok', last4: '7852', ...opts }
+  const o = { who: 'active', offers: 'both', annualOff: 10, next: 'ok', last4: '7852', ...opts }
   const today = todayISO()
   const has = !['none', 'full'].includes(o.who)
   const cy = o.who === 'annual' ? 'y' : 'm'
@@ -255,5 +255,18 @@ export function receiptRows(st, h) {
     ['Date', fmtTable(h.date)],
     ['Paid with', paidWith(h)],
     ...(r ? [r] : []),
+  ]
+}
+
+/** Subscription details (Purchase History › Subscriptions), same fields as the table */
+export function subDetailRows(st, h) {
+  return [
+    ['Purchase ID', h.id],
+    ['Subscription Type', `${h.gb} GB storage`],
+    ['Payment Type', paidWith(h)],
+    ['Duration', h.cy === 'y' ? 'Annual (12 months)' : 'Monthly (1 month)'],
+    ['Price', naira(h.cost)],
+    ['Date of Purchase', fmtTable(h.date)],
+    ['Expiration Date', h.status === 'Successful' ? fmtTable(expiryOf(st, h)) : '—'],
   ]
 }

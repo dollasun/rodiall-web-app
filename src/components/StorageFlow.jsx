@@ -20,6 +20,7 @@ import {
   receiptRows,
   renewItem,
   settlePayment,
+  subDetailRows,
   subStatus,
 } from '../data/storage'
 
@@ -386,7 +387,7 @@ function PaystackPage({ add, amount, onBack, onPick, onAdded }) {
 }
 
 /* ---------------- receipt facts + details ---------------- */
-function Facts({ st, h, status }) {
+function Facts({ st, h, status, rows }) {
   const toast = useToast()
   const copy = async () => {
     try {
@@ -398,7 +399,7 @@ function Facts({ st, h, status }) {
   }
   return (
     <div className="detail-box">
-      {receiptRows(st, h).map(([k, v]) => (
+      {(rows || receiptRows(st, h)).map(([k, v]) => (
         <div className="detail-row" key={k}>
           <span className="k">{k}</span>
           {k === 'Purchase ID' ? (
@@ -431,7 +432,7 @@ function DetailsSheet({ h, st, onClose, onAuto, onRetry }) {
   const retry = h.status === 'Failed' || status === 'Payment due' ? (status === 'Payment due' ? renewItem(st) : retryItem(st, h)) : null
   return (
     <Modal open onClose={onClose} width={460} labelledBy={hid}>
-      <ModalHeader title="Purchase Details" onClose={onClose} id={hid} />
+      <ModalHeader title={h.mode === 'sub' ? 'Subscription Details' : 'Purchase Details'} onClose={onClose} id={hid} />
       <div className="modal-body">
         <div className="st-outcome compact">
           <strong className="st-amt">{naira(h.cost)}</strong>
@@ -446,7 +447,7 @@ function DetailsSheet({ h, st, onClose, onAuto, onRetry }) {
             <Switch on={st.sub.auto} onChange={onAuto} label="Auto renew" />
           </div>
         )}
-        <Facts st={st} h={h} status={status} />
+        <Facts st={st} h={h} status={status} rows={h.mode === 'sub' ? subDetailRows(st, h) : undefined} />
         <div className="modal-actions">
           <button className="btn btn-ghost btn-lg" onClick={onClose}>
             Close
@@ -459,7 +460,7 @@ function DetailsSheet({ h, st, onClose, onAuto, onRetry }) {
             <button
               className="btn btn-primary btn-lg"
               onClick={() => {
-                downloadReceipt({ ref: h.id }, [...receiptRows(st, h), ['Status', status]])
+                downloadReceipt({ ref: h.id }, [...(h.mode === 'sub' ? subDetailRows(st, h) : receiptRows(st, h)), ['Status', status]])
                 toast('Receipt downloaded')
               }}
             >
