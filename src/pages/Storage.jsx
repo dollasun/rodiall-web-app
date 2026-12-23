@@ -158,10 +158,12 @@ function PlanCard({ st }) {
   )
 }
 
+const RECENT_COUNT = 5 // latest storage records shown on the page; See all opens the full history
+
 function RecentPurchases({ st }) {
   const navigate = useNavigate()
   const flow = useStorageFlow()
-  const list = st.hist.slice(0, 2)
+  const list = st.hist.slice(0, RECENT_COUNT)
   return (
     <section className="card st-recent">
       <div className="card-head" style={{ marginBottom: 12 }}>
@@ -195,6 +197,17 @@ function RecentPurchases({ st }) {
 }
 
 /* ---------- buy ---------- */
+const LOW_SHARE = 0.1 // under 10% of open space free: lead with the next plan up
+
+/* plan tile to select first: the current plan, or the next size up when the customer is running out of space */
+function startSize(st) {
+  const s = st.sub
+  if (!s) return 5
+  if (s.status !== 'active' || leftGb(st) >= openGb(st) * LOW_SHARE) return s.gb
+  const up = SIZES.find((x) => x.gb > s.gb && openGb(st) - s.gb + x.gb <= CAPACITY_GB)
+  return up ? up.gb : s.gb
+}
+
 function BuyCard({ st }) {
   const flow = useStorageFlow()
   const { setStorage } = useApp()
@@ -204,14 +217,14 @@ function BuyCard({ st }) {
   const [sel, setSel] = useState(() => ({
     tab: offersSub(st) && (st.sub || !offersOnce(st)) ? 'sub' : 'once',
     qty: 5,
-    size: st.sub?.gb || 5,
+    size: startSize(st),
     cy: st.sub?.cy || 'm',
   }))
   const max = maxOnce(st)
   const qty = Math.max(1, Math.min(sel.qty, max))
   const it = buildItem(st, { ...sel, qty })
   const s = st.sub
-  const tab = (t) => setSel((x) => ({ ...x, tab: t, ...(t === 'sub' && live ? { size: s.gb, cy: s.cy } : {}) }))
+  const tab = (t) => setSel((x) => ({ ...x, tab: t, ...(t === 'sub' && live ? { size: startSize(st), cy: s.cy } : {}) }))
 
   const downgrade = () => {
     const n = { gb: sel.size, cy: sel.cy }

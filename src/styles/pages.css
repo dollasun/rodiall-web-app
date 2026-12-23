@@ -664,6 +664,10 @@ html[data-theme='dark'] .st-plan-ic { color: var(--primary); }
 
 /* buy card */
 .st-buy { display: flex; flex-direction: column; gap: 16px; }
+/* two columns: keep the buy card (and its pay button) in view while the history on the left scrolls */
+@media (min-width: 1101px) and (min-height: 720px) {
+  .st-buy { position: sticky; top: 88px; }
+}
 .st-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .st-seg button { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--primary); background: var(--surface); color: var(--text); text-align: center; line-height: 1.35; transition: background-color 0.15s, border-color 0.15s; }
 .st-seg button b { display: block; font-size: 14px; font-weight: 600; }

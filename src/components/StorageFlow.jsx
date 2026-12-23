@@ -41,7 +41,9 @@ const PS_WAYS = [
   ['ussd', Hash, 'Pay with USSD'],
 ]
 const OUTCOME = {
-  Successful: { tone: 'ok', title: 'Payment successful', text: (h, left) => `${h.gb} GB added. You now have ${left} GB left.` },
+  Successful: { tone: 'ok', title: 'Payment successful', text: (h, left, it) =>
+      // an upgrade replaces the plan, so only the difference is added; say what the plan is now
+      it?.kind === 'upgrade' ? `You are now on the ${h.gb} GB ${cycleWord(h.cy)} plan. You have ${left} GB left.` : `${h.gb} GB added. You now have ${left} GB left.` },
   Failed: { tone: 'err', icon: X, title: 'Payment failed', text: () => 'No storage was added. Try again, or pay another way.' },
   Pending: { tone: 'warn', icon: Clock, title: 'Still confirming', text: () => 'We will notify you. You do not need to pay again.' },
   'Waiting for phone': { tone: 'warn', icon: WifiOff, title: 'Paid, but your phone is offline', text: (h) => `Connect it to the internet to get your ${h.gb} GB.` },
@@ -91,12 +93,12 @@ export function StorageFlowProvider({ children }) {
     return NEW_CARD.last4
   }
 
-  const notify = (h, next) => {
+  const notify = (h, next, kind) => {
     const sub = h.mode === 'sub'
     const what = purpose(h)
     if (h.status === 'Successful') {
       const tail = sub ? (next.sub?.auto ? `It renews on ${fmtLong(next.sub.renew)}.` : `It ends on ${fmtLong(next.sub.renew)}.`) : 'One-off storage does not expire.'
-      addNotification({ tone: 'success', icon: 'database', cat: 'Storage', title: sub ? 'Storage subscription active' : 'Storage purchase successful', body: `${h.gb} GB has been added to your phone. ${tail}`, action: { label: 'View storage', to: '/storage' } })
+      addNotification({ tone: 'success', icon: 'database', cat: 'Storage', title: kind === 'upgrade' ? 'Storage plan upgraded' : sub ? 'Storage subscription active' : 'Storage purchase successful', body: `${kind === 'upgrade' ? `You are now on the ${h.gb} GB ${cycleWord(h.cy)} plan.` : `${h.gb} GB has been added to your phone.`} ${tail}`, action: { label: 'View storage', to: '/storage' } })
     } else if (h.status === 'Failed') {
       addNotification({ tone: 'danger', icon: 'card', cat: 'Storage', title: 'Storage payment failed', body: `Your payment of ${naira(h.cost)} for ${what} did not go through. No storage was added.`, action: { label: 'Try again', to: '/storage' } })
     } else {
@@ -118,7 +120,7 @@ export function StorageFlowProvider({ children }) {
       if (by === 'card') last4 = c.method === 'saved' && saved ? saved.last4 : result === 'fail' ? NEW_CARD.last4 : saveNewCard()
       const { next, rec } = settlePayment(st, c.it, { by, last4, auto: c.auto, result })
       setStorage(next)
-      notify(rec, next)
+      notify(rec, next, c.it.kind)
       setCo({ ...c, by, step: 'done', rec, failed: result === 'fail', left: leftGb(next) })
     }, 1700)
   }
@@ -201,7 +203,7 @@ function CheckoutSheet({ co, setCo, card, st, onClose, onPay, onPaystack }) {
           <div className="st-outcome" role="status">
             {o.tone === 'ok' ? <SuccessBadge size={88} /> : <span className={`st-badge ${o.tone}`}><Icon size={26} /></span>}
             <h3>{o.title}</h3>
-            <p>{o.text(h, co.left)}</p>
+            <p>{o.text(h, co.left, co.it)}</p>
             {!bad && <strong className="st-amt">{naira(h.cost)}</strong>}
           </div>
           {bad ? (

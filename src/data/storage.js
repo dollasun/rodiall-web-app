@@ -94,7 +94,7 @@ export const OUTCOMES = [
 ]
 
 /** Bump when the storage demo data changes shape or defaults, so browsers with older saved data get the new seed */
-export const STORAGE_VERSION = 3
+export const STORAGE_VERSION = 4
 
 export function seedStorage(opts = {}) {
   const o = { who: 'active', offers: 'both', annualOff: 10, next: 'ok', last4: '7852', ...opts }
@@ -104,7 +104,11 @@ export function seedStorage(opts = {}) {
   const rec = (mode, gb, cost, date, id, x = {}) => ({ mode, gb, cost, date, id, by: 'card', last4: o.last4, status: 'Successful', ...x })
   const hist = [
     rec('once', 2, quote(2).cost, addDays(today, -3), 'PLUG_STG_7QWM2XK9RB4TZ1HD'),
-    rec('once', 8, quote(8).cost, addDays(today, -25), 'PLUG_STG_M5CV8JP3NY6LGA0E', { by: 'momo', last4: undefined }),
+    rec('once', 3, quote(3).cost, addDays(today, -25), 'PLUG_STG_M5CV8JP3NY6LGA0E', { by: 'momo', last4: undefined }),
+    rec('once', 4, quote(4).cost, addDays(today, -52), 'PLUG_STG_H3TD9WK6FA2QXP8B'),
+    // the MoMo request for that 4 GB was declined the day before, then paid by card
+    rec('once', 4, quote(4).cost, addDays(today, -53), 'PLUG_STG_V7NB4RJ1CE8YMK5S', { by: 'momo', last4: undefined, status: 'Failed' }),
+    rec('once', 1, quote(1).cost, addDays(today, -81), 'PLUG_STG_Q1XF6LS3GU9HDW4Z'),
   ]
   let sub = null
   if (has) {
@@ -143,7 +147,7 @@ export function seedStorage(opts = {}) {
     ...o,
     v: STORAGE_VERSION,
     clock: today,
-    once: 10, // GB bought one-off (2 + 8 above)
+    once: 10, // GB bought one-off (2 + 3 + 4 + 1 above; the failed attempt adds nothing)
     used: has ? 75.2 : o.who === 'full' ? 74 : 18.8,
     sub,
     hist,
