@@ -4,7 +4,7 @@ import { Modal, ModalHeader, SuccessBadge } from './UI'
 import { useApp } from '../state/AppState'
 import { USER } from '../data/mock'
 
-function CardGlyph() {
+export function CardGlyph() {
   return (
     <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
       <rect x="2" y="1" width="9" height="14" rx="1.5" fill="#3b82f6" />
@@ -13,7 +13,7 @@ function CardGlyph() {
     </svg>
   )
 }
-function MomoGlyph() {
+export function MomoGlyph() {
   return (
     <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
       <rect x="1" y="1" width="14" height="14" rx="3" fill="#004f71" />

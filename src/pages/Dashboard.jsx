@@ -8,6 +8,7 @@ import { ScenarioEmpty } from '../components/ScenarioEmpty'
 import { useApp, useToast } from '../state/AppState'
 import { DEVICES, MIFI_PURCHASES, MIFI_SUBSCRIPTIONS, OVERVIEW, PHONE_PURCHASES, USER, fmtDMY, ugx } from '../data/mock'
 import { exportCSV, matchesSearch } from '../data/utils'
+import { cycleWord, isLive, openGb } from '../data/storage'
 
 const ICONS = { wallet: Wallet, calendar: CalendarCheck2, check: CircleCheck, coins: HandCoins }
 const ICON_COLOR = { yellow: '#e99a2c', blue: '#3b82f6', peach: '#f08a3c', lavender: '#8b5cf6' }
@@ -98,6 +99,10 @@ function Legend({ items }) {
 
 function StorageWidget() {
   const navigate = useNavigate()
+  const { storage: st } = useApp()
+  const open = openGb(st)
+  const pct = Math.min(100, Math.round((st.used / open) * 100))
+  const plan = isLive(st) ? `${st.sub.gb} GB ${cycleWord(st.sub.cy)}` : st.once > 0 ? `${st.once} GB one-off` : 'Base storage'
   return (
     <section className="card widget">
       <div className="card-head">
@@ -107,18 +112,20 @@ function StorageWidget() {
         </button>
       </div>
       <div className="widget-body">
-        <Donut value={79} size={200} stroke={26}>
-          <strong className="donut-value">79%</strong>
+        <Donut value={pct} size={200} stroke={26}>
+          <strong className="donut-value">{pct}%</strong>
           <span className="donut-label">Storage capacity used</span>
         </Donut>
         <div className="mini-tiles">
           <div className="mini-tile">
             <span>Used</span>
-            <strong>3.2GB / 5GB</strong>
+            <strong>
+              {st.used}GB / {open}GB
+            </strong>
           </div>
           <div className="mini-tile">
             <span>Plan</span>
-            <strong>Fractional Storage</strong>
+            <strong>{plan}</strong>
           </div>
         </div>
       </div>

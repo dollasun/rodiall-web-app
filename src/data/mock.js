@@ -194,15 +194,7 @@ function buildPayments() {
 }
 export const PAYMENTS = buildPayments()
 
-// ---------- Storage ----------
-export const STORAGE_PLANS = [
-  { gb: 2, price: 2000, popular: true },
-  { gb: 4, price: 2000, popular: true },
-  { gb: 6, price: 2000 },
-  { gb: 8, price: 2000 },
-  { gb: 16, price: 2000 },
-  { gb: 25, price: 2000 },
-]
+// Storage pricing and purchases live in ./storage.js
 
 // ---------- Rodiall onboarding catalogue ----------
 export const RODIALL_DEVICES = [
@@ -330,7 +322,7 @@ const SEEDS = {
   active: [
     { id: 'n0', tone: 'celebrate', icon: 'party', ago: 1, read: false, cat: 'Repayment', title: 'Your device is paid off!', body: 'UGX 108,000 has been fully repaid. Your Rodiall Phone 13 Pro is permanently unlocked and belongs to you. No more deductions, ever. Rodiall is proud of you!', action: { label: 'View dashboard', to: '/dashboard' } },
     { id: 'n1', tone: 'warning', icon: 'clock', ago: 2, read: false, cat: 'Payments', title: 'Repayment due soon', body: 'Your next repayment of UGX 2,000 for MTN MiFi M5 CPE is due on 12-01-2025. Pay early to keep your device active without interruption.', action: { ...PAY, label: 'Pay now' } },
-    { id: 'n2', tone: 'success', icon: 'database', ago: 60, read: false, cat: 'Storage', title: 'Storage upgrade successful', body: '2 GB fractional storage has been added to your Rodiall Phone 13 Pro. It is valid for 30 days.', action: { label: 'View storage', to: '/storage' } },
+    { id: 'n2', tone: 'success', icon: 'database', ago: 4320, read: false, cat: 'Storage', title: 'Storage purchase successful', body: '2 GB storage has been added to your Rodiall Phone 13 Pro. One-off storage does not expire.', action: { label: 'View storage', to: '/storage' } },
     { id: 'n3', tone: 'danger', icon: 'card', ago: 180, read: false, cat: 'Payments', title: 'Payment failed', body: 'Your card payment of UGX 2,000 for Renewal could not be completed. Please retry, or switch to MoMo from MTN.', action: { ...PAY, label: 'Retry payment' } },
     { id: 'n4', tone: 'info', icon: 'wifi', ago: 1440, read: true, cat: 'Subscriptions', title: 'Data bundle renewal', body: 'Your MTN 5GB for UGX 1,500 bundle on MTN MiFi M5 CPE renews on 22-12-2025.', action: { label: 'View subscriptions', to: '/purchase-history' } },
     { id: 'n5', tone: 'success', icon: 'coins', ago: 4320, read: true, cat: 'Repay+', title: 'Repay+ Airtime Advance credited', body: 'UGX 2,000 airtime advance has been credited to 090234567880.', action: { label: 'Open Repay+ Plus', to: '/repay-plus' } },

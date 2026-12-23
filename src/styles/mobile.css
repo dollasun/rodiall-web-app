@@ -402,3 +402,31 @@ button, a, [role='button'] { -webkit-tap-highlight-color: transparent; }
   .support-box .icon-btn { width: 40px; height: 40px; }
   .support-box a { display: flex; align-items: center; min-height: 36px; padding: 0; }
 }
+
+/* ---------- storage purchase flow (phones) ---------- */
+@media (max-width: 760px) {
+  .st-cols { gap: 14px; }
+  .st-buy { gap: 14px; }
+  .st-seg button { padding: 9px 8px; }
+  .st-seg button b { font-size: 13.5px; }
+  .st-quick { gap: 6px; }
+  .st-quick button { font-size: 13px; min-height: 48px; }
+  .st-tiles { gap: 8px; }
+  .st-tile { min-height: 86px; padding: 11px 12px; }
+  .st-tile strong { font-size: 17px; }
+  .st-plan { flex-wrap: wrap; }
+  .st-plan-auto { flex-direction: row; gap: 10px; }
+  .st-alert { flex-wrap: wrap; }
+  .st-alert .btn { margin-left: 44px; }
+  .st-rec { padding: 11px 12px; gap: 10px; }
+  .st-rec-chev { display: none; }
+  .st-rec-main b, .st-rec-side b { font-size: 13.5px; }
+  .ps-page { padding: 22px 14px 14px; }
+  .st-busy { padding: 26px 18px 30px; }
+  .pm-way { max-width: 360px; }
+}
+@media (max-width: 380px) {
+  .st-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-save { margin-left: 4px; padding: 2px 6px; }
+  .st-rec-ic { display: none; }
+}

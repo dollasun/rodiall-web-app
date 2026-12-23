@@ -1,21 +1,38 @@
 import { useState } from 'react'
-import { Cloud } from 'lucide-react'
+import { ChevronRight, Cloud, HardDrive, Minus, Plus, RefreshCw, TriangleAlert } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { TopBar } from '../components/Layout'
-import { CheckoutModal } from '../components/CheckoutModal'
 import { ScenarioEmpty } from '../components/ScenarioEmpty'
+import { StatusBadge, Switch } from '../components/UI'
+import { useStorageFlow } from '../components/StorageFlow'
 import { useApp, useToast } from '../state/AppState'
-import { STORAGE_PLANS, fmtDMY, ugx } from '../data/mock'
-
-const CAPACITY = 128
+import { ugx } from '../data/mock'
+import {
+  BASE_GB,
+  CAPACITY_GB,
+  RATE,
+  SIZES,
+  addTerm,
+  buildItem,
+  cycleWord,
+  fmtLong,
+  fmtTable,
+  isLive,
+  leftGb,
+  maxOnce,
+  offersOnce,
+  offersSub,
+  openGb,
+  perWord,
+  planPrice,
+  purpose,
+  quote,
+  renewItem,
+  subGb,
+} from '../data/storage'
 
 export default function Storage() {
-  const { scenario, purchasedStorage, set, addNotification } = useApp()
-  const toast = useToast()
-  const [plan, setPlan] = useState(null)
-  const today = new Date()
-  const exp = new Date(today.getTime() + 30 * 864e5)
-  const purchased = purchasedStorage || 0
-
+  const { scenario, storage: st } = useApp()
   return (
     <>
       <TopBar title="Storage" variant="profile" />
@@ -23,95 +40,358 @@ export default function Storage() {
         {scenario !== 'active' ? (
           <ScenarioEmpty area="storage" />
         ) : (
-          <>
-            <section className="card">
-              <h3 className="card-title" style={{ marginBottom: 14 }}>Storage</h3>
-              <div className="storage-grid">
-                <div className="st-card st-yellow">
-                  <div className="st-top">
-                    <span className="st-label">Base Usage</span>
-                    <Cloud size={16} />
-                  </div>
-                  <strong className="st-value">122.5 GB</strong>
-                  <div className="st-bar">
-                    <i style={{ width: '88%' }} />
-                  </div>
-                  <div className="st-legend">
-                    <span>Base: <b>2 GB</b></span>
-                    <span>Free: <b>5.5 GB</b></span>
-                    <span>Purchased: <b>{purchased} GB</b></span>
-                  </div>
-                </div>
-                <div className="st-card st-plain">
-                  <div className="st-top">
-                    <span className="st-label">Purchased</span>
-                    <Cloud size={16} />
-                  </div>
-                  <strong className="st-value">
-                    <span className="muted">{purchased}</span> / {CAPACITY} GB
-                  </strong>
-                  <div className="st-bar thin">
-                    <i style={{ width: `${Math.max(1, (purchased / CAPACITY) * 100)}%` }} />
-                  </div>
-                  <div className="st-legend">
-                    <span>Available: <b>{CAPACITY - purchased} GB</b></span>
-                    <span>Purchased: <b>{purchased} GB</b></span>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <section className="card">
-              <h3 className="card-title" style={{ marginBottom: 16 }}>Upgrade Your Storage</h3>
-              <div className="upgrade-grid">
-                {STORAGE_PLANS.map((p) => {
-                  const full = purchased + p.gb > CAPACITY
-                  return (
-                    <div key={p.gb} className="up-card">
-                      <div className="up-top">
-                        <span className="up-ic">
-                          <Cloud size={14} />
-                        </span>
-                        <strong>{p.gb} GB</strong>
-                        {p.popular && <span className="up-pop">Popular</span>}
-                      </div>
-                      <div className="up-mid">
-                        <span>Valid For 30days</span>
-                        <span>{ugx(p.price)}</span>
-                      </div>
-                      <button className="btn btn-outline-yellow btn-block btn-sm" onClick={() => setPlan(p)} disabled={full} title={full ? 'Exceeds available capacity' : undefined}>
-                        Buy
-                      </button>
-                    </div>
-                  )
-                })}
-              </div>
-            </section>
-          </>
+          <div className="st-cols">
+            <div className="st-left">
+              <StorageSummary st={st} />
+              <StorageAlert st={st} />
+              <PlanCard st={st} />
+              <RecentPurchases st={st} />
+            </div>
+            {(offersOnce(st) || offersSub(st)) && <BuyCard key={`${st.who}-${st.offers}-${st.sub?.hid || ''}`} st={st} />}
+          </div>
         )}
       </div>
-      <CheckoutModal
-        open={!!plan}
-        onClose={() => setPlan(null)}
-        details={
-          plan
-            ? [
-                ['Subscription Type', 'Storage'],
-                ['Current Bundle Name', 'Do_MI5_PAYG'],
-                ['Plan Descriptions', `${plan.gb} GB Fractional Storage`],
-                ['Validity Period', '30 days'],
-                ['Price', ugx(plan.price)],
-                ['Date', fmtDMY(today)],
-                ['Expiration Date', fmtDMY(exp)],
-              ]
-            : []
-        }
-        onComplete={() => {
-          set((s) => ({ purchasedStorage: (s.purchasedStorage || 0) + plan.gb }))
-          addNotification({ tone: 'success', icon: 'database', title: 'Storage upgrade successful', body: `${plan.gb} GB fractional storage has been added to your device.`, cat: 'Storage' })
-          toast('Storage upgraded', { msg: `${plan.gb} GB added to your storage.` })
-        }}
-      />
     </>
+  )
+}
+
+/* ---------- storage summary ---------- */
+function StorageSummary({ st }) {
+  const open = openGb(st)
+  const left = leftGb(st)
+  const usedPct = Math.min(100, (st.used / open) * 100)
+  return (
+    <section className="card" aria-label="Your storage">
+      <h3 className="card-title" style={{ marginBottom: 14 }}>Storage</h3>
+      <div className="storage-grid">
+        <div className="st-card st-yellow">
+          <div className="st-top">
+            <span className="st-label">Storage left</span>
+            <Cloud size={16} />
+          </div>
+          <strong className="st-value">{left} GB</strong>
+          <div className="st-bar" role="img" aria-label={`${st.used} GB used of ${open} GB open`}>
+            <i style={{ width: `${usedPct}%` }} />
+          </div>
+          <div className="st-legend">
+            <span>Used: <b>{st.used} GB</b></span>
+            <span>Open in total: <b>{open} GB</b></span>
+          </div>
+        </div>
+        <div className="st-card st-plain">
+          <div className="st-top">
+            <span className="st-label">Open storage</span>
+            <HardDrive size={16} />
+          </div>
+          <strong className="st-value">
+            <span className="muted">{open}</span> / {CAPACITY_GB} GB
+          </strong>
+          <div className="st-bar thin" role="img" aria-label={`${open} GB of ${CAPACITY_GB} GB open`}>
+            <i style={{ width: `${(open / CAPACITY_GB) * 100}%` }} />
+          </div>
+          <div className="st-legend">
+            <span>Base: <b>{BASE_GB} GB</b></span>
+            {(offersOnce(st) || st.once > 0) && <span>Purchased: <b>{st.once} GB</b></span>}
+            {(offersSub(st) || subGb(st) > 0) && <span>Subscription: <b>{subGb(st)} GB</b></span>}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function StorageAlert({ st }) {
+  const flow = useStorageFlow()
+  const s = st.sub
+  const left = leftGb(st)
+  let a = null
+  if (s && s.status === 'ended' && left === 0) a = ['danger', 'You cannot save new files', `Your files are safe. ${offersOnce(st) || offersSub(st) ? 'Add storage' : 'Free up space'}, or delete ${Math.round((st.used - openGb(st)) * 10) / 10 || 0} GB.`]
+  else if (s && s.status === 'missed') a = ['warning', 'Renewal payment failed', `Pay by ${fmtLong(s.grace)} to keep your ${s.gb} GB.`]
+  else if (left === 0) a = ['danger', 'Your storage is full', 'Add storage to save new files.']
+  if (!a) return null
+  return (
+    <div className={`st-alert ${a[0]}`} role="alert">
+      <span className="st-alert-ic">
+        <TriangleAlert size={16} />
+      </span>
+      <div className="st-alert-text">
+        <b>{a[1]}</b>
+        <span>{a[2]}</span>
+      </div>
+      {s && s.status === 'missed' && (
+        <button className="btn btn-primary btn-sm" onClick={() => flow.openCheckout(renewItem(st))}>
+          Pay now
+        </button>
+      )}
+    </div>
+  )
+}
+
+function PlanCard({ st }) {
+  const flow = useStorageFlow()
+  const s = st.sub
+  if (!isLive(st) || s.status !== 'active') return null
+  const over = Math.round((st.used - BASE_GB - st.once) * 10) / 10
+  const line = s.auto
+    ? s.next
+      ? `Changes to ${s.next.gb} GB ${cycleWord(s.next.cy)} on ${fmtLong(s.renew)}`
+      : `Renews ${fmtLong(s.renew)} for ${ugx(s.price)}`
+    : `Ends ${fmtLong(s.renew)}.${over > 0 ? ` Free up ${over} GB by then.` : ''}`
+  return (
+    <section className="card st-plan">
+      <span className="st-plan-ic">
+        <RefreshCw size={18} />
+      </span>
+      <div className="st-plan-text">
+        <b>
+          {s.gb} GB {cycleWord(s.cy)} plan
+        </b>
+        <span>{line}</span>
+      </div>
+      <label className="st-plan-auto">
+        <span>Auto renew</span>
+        <Switch on={s.auto} onChange={flow.setAuto} label="Auto renew" />
+      </label>
+    </section>
+  )
+}
+
+function RecentPurchases({ st }) {
+  const navigate = useNavigate()
+  const flow = useStorageFlow()
+  const list = st.hist.slice(0, 2)
+  return (
+    <section className="card st-recent">
+      <div className="card-head" style={{ marginBottom: 12 }}>
+        <h3 className="card-title">Recent Purchases</h3>
+        <button className="st-link" onClick={() => navigate('/purchase-history?tab=payments')}>
+          See all
+        </button>
+      </div>
+      {list.length === 0 ? (
+        <p className="card-sub">No storage purchases yet.</p>
+      ) : (
+        <div className="st-rec-list">
+          {list.map((h) => (
+            <button key={h.id} className="st-rec" onClick={() => flow.openDetails(h.id)}>
+              <span className="st-rec-ic">{h.mode === 'sub' ? <RefreshCw size={15} /> : <Cloud size={15} />}</span>
+              <span className="st-rec-main">
+                <b>{purpose(h)}</b>
+                <small>{h.id}</small>
+              </span>
+              <span className="st-rec-side">
+                <b>{ugx(h.cost)}</b>
+                {h.status === 'Successful' ? <small>{fmtTable(h.date)}</small> : <StatusBadge status={h.status} />}
+              </span>
+              <ChevronRight size={16} className="st-rec-chev" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+/* ---------- buy ---------- */
+function BuyCard({ st }) {
+  const flow = useStorageFlow()
+  const { setStorage } = useApp()
+  const toast = useToast()
+  const live = isLive(st)
+  const both = offersOnce(st) && offersSub(st)
+  const [sel, setSel] = useState(() => ({
+    tab: offersSub(st) && (st.sub || !offersOnce(st)) ? 'sub' : 'once',
+    qty: 5,
+    size: st.sub?.gb || 5,
+    cy: st.sub?.cy || 'm',
+  }))
+  const max = maxOnce(st)
+  const qty = Math.max(1, Math.min(sel.qty, max))
+  const it = buildItem(st, { ...sel, qty })
+  const s = st.sub
+  const tab = (t) => setSel((x) => ({ ...x, tab: t, ...(t === 'sub' && live ? { size: s.gb, cy: s.cy } : {}) }))
+
+  const downgrade = () => {
+    const n = { gb: sel.size, cy: sel.cy }
+    setStorage((x) => ({ ...x, sub: { ...x.sub, auto: true, next: n } }))
+    setSel((x) => ({ ...x, size: s.gb, cy: s.cy }))
+    toast('Plan change set', { msg: `You move to ${n.gb} GB ${cycleWord(n.cy)} on ${fmtLong(s.renew)}.` })
+  }
+  const keep = () => {
+    setStorage((x) => {
+      const sub = { ...x.sub }
+      delete sub.next
+      return { ...x, sub }
+    })
+    toast('Plan kept', { msg: `You stay on ${s.gb} GB ${cycleWord(s.cy)}.` })
+  }
+
+  let body
+  let action = null
+  if (sel.tab === 'once') {
+    if (max < 1) body = <p className="st-note">All the storage on this phone is already open.</p>
+    else {
+      const nudge = [10, 20].find((g) => g > qty && g <= max && quote(g).cost <= it.cost)
+      body = (
+        <>
+          <div className="st-qty">
+            <span>Quantity</span>
+            <div className="stepper">
+              <button type="button" aria-label="1 GB less" disabled={qty <= 1} onClick={() => setSel((x) => ({ ...x, qty: qty - 1 }))}>
+                <Minus size={14} />
+              </button>
+              <span aria-live="polite">{qty} GB</span>
+              <button type="button" aria-label="1 GB more" disabled={qty >= max} onClick={() => setSel((x) => ({ ...x, qty: qty + 1 }))}>
+                <Plus size={14} />
+              </button>
+            </div>
+          </div>
+          <div className="st-quick" role="group" aria-label="Quick sizes">
+            {[1, 5, 10, 20].map((g) => (
+              <button key={g} type="button" aria-pressed={qty === g} className={qty === g ? 'on' : ''} disabled={g > max} onClick={() => setSel((x) => ({ ...x, qty: g }))}>
+                {g} GB
+                {quote(g).off > 0 && <small>{quote(g).off}% off</small>}
+              </button>
+            ))}
+          </div>
+          <div className="detail-box">
+            <Row k={`Subtotal (${ugx(RATE)} per GB)`} v={ugx(it.full)} />
+            {it.off > 0 && <Row k={`Discount (${it.off}%)`} v={<span className="st-good">-{ugx(it.full - it.cost)}</span>} />}
+            <Row k="Validity" v="Does not expire" />
+            <Row k="Total" v={ugx(it.cost)} total />
+          </div>
+          {nudge && (
+            <button type="button" className="st-nudge" onClick={() => setSel((x) => ({ ...x, qty: nudge }))}>
+              <span>
+                {nudge} GB costs {quote(nudge).cost === it.cost ? 'the same' : `${ugx(it.cost - quote(nudge).cost)} less`}
+              </span>
+              <u>Get {nudge} GB</u>
+            </button>
+          )}
+        </>
+      )
+      action = (
+        <button className="btn btn-primary btn-lg btn-block" onClick={() => flow.openCheckout(it)}>
+          Buy {qty} GB for {ugx(it.cost)}
+        </button>
+      )
+    }
+  } else {
+    const tiles = (
+      <>
+        <div className="st-cycle" role="group" aria-label="Billing">
+          {[
+            ['m', 'Monthly'],
+            ['y', 'Annual'],
+          ].map(([k, l]) => (
+            <button key={k} type="button" aria-pressed={sel.cy === k} className={sel.cy === k ? 'on' : ''} onClick={() => setSel((x) => ({ ...x, cy: k }))}>
+              {l}
+              {k === 'y' && st.annualOff > 0 && <span className="st-save">Save {st.annualOff}%</span>}
+            </button>
+          ))}
+        </div>
+        <div className="st-tiles" role="radiogroup" aria-label="Subscription size">
+          {SIZES.map((p) => {
+            const off = BASE_GB + st.once + p.gb > CAPACITY_GB
+            const q = planPrice(p.gb, sel.cy, st.annualOff)
+            const mine = s && s.gb === p.gb && s.cy === sel.cy
+            const tag = off ? 'Too big for this phone' : mine ? (live ? 'Your plan' : 'Your last plan') : live && s.next && s.next.gb === p.gb && s.next.cy === sel.cy ? `Starts ${fmtLong(s.renew)}` : ''
+            const on = sel.size === p.gb
+            return (
+              <button key={p.gb} type="button" role="radio" aria-checked={on} disabled={off} className={`st-tile ${on ? 'on' : ''}`} onClick={() => setSel((x) => ({ ...x, size: p.gb }))}>
+                <span className={`radio ${on ? 'on' : ''}`} />
+                <strong>{p.gb} GB</strong>
+                <span className="st-tile-price">
+                  {ugx(q.cost)} <small>{perWord(sel.cy)}</small>
+                </span>
+                {tag ? <small className="st-tile-tag">{tag}</small> : q.off > 0 ? <small className="st-good">You save {ugx(q.full - q.cost)}</small> : null}
+              </button>
+            )
+          })}
+        </div>
+      </>
+    )
+    if (it.kind === 'current') {
+      body = (
+        <>
+          {tiles}
+          {!s.next && <p className="st-note center">This is your plan. Pick another to change it.</p>}
+        </>
+      )
+      if (s.next)
+        action = (
+          <button className="btn btn-outline btn-lg btn-block" onClick={keep}>
+            Stay on {s.gb} GB {cycleWord(s.cy)}
+          </button>
+        )
+    } else if (it.kind === 'downgrade') {
+      const set = s.next && s.next.gb === it.gb && s.next.cy === it.cy
+      const free = Math.round((st.used - it.after) * 10) / 10
+      body = (
+        <>
+          {tiles}
+          <p className="st-note">
+            {set
+              ? `You move to ${it.gb} GB ${cycleWord(it.cy)} on ${fmtLong(s.renew)}.`
+              : `Nothing to pay today. From ${fmtLong(s.renew)} you pay ${ugx(it.cost)} ${perWord(it.cy)} for ${it.gb} GB.${free > 0 ? ` Free up ${free} GB before then to keep saving files.` : ''}`}
+          </p>
+        </>
+      )
+      if (!set)
+        action = (
+          <button className="btn btn-primary btn-lg btn-block" onClick={downgrade}>
+            Switch to {it.gb} GB {cycleWord(it.cy)}
+          </button>
+        )
+    } else {
+      body = (
+        <>
+          {tiles}
+          <div className="detail-box">
+            {sel.cy === 'y' ? (
+              it.off > 0 ? <Row k={`Annual discount (${it.off}%)`} v={<span className="st-good">-{ugx(it.full - it.cost)}</span>} /> : <Row k="Billed for" v="12 months" />
+            ) : (
+              <Row k="Next renewal" v={fmtLong(addTerm(st.clock, 'm'))} />
+            )}
+            <Row k="Pay today" v={ugx(it.cost)} total />
+          </div>
+        </>
+      )
+      const verb = it.kind === 'upgrade' ? (it.gb === s.gb ? 'Switch to annual' : 'Upgrade') : it.kind === 'renew' ? 'Renew' : 'Subscribe'
+      action = (
+        <button className="btn btn-primary btn-lg btn-block" onClick={() => flow.openCheckout(it)}>
+          {verb} for {ugx(it.cost)}
+        </button>
+      )
+    }
+  }
+
+  return (
+    <section className="card st-buy">
+      <h3 className="card-title">Upgrade Your Storage</h3>
+      {both && (
+        <div className="st-seg" role="tablist" aria-label="Purchase type">
+          <button role="tab" aria-selected={sel.tab === 'once'} className={sel.tab === 'once' ? 'on' : ''} onClick={() => tab('once')}>
+            <b>One-off</b>
+            <small>Pay once, keep it</small>
+          </button>
+          <button role="tab" aria-selected={sel.tab === 'sub'} className={sel.tab === 'sub' ? 'on' : ''} onClick={() => tab('sub')}>
+            <b>Subscription</b>
+            <small>Monthly or annual</small>
+          </button>
+        </div>
+      )}
+      {body}
+      {action}
+    </section>
+  )
+}
+
+function Row({ k, v, total }) {
+  return (
+    <div className={`detail-row ${total ? 'st-total' : ''}`}>
+      <span className="k">{k}</span>
+      <span className="v">{v}</span>
+    </div>
   )
 }

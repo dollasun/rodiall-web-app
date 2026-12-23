@@ -1,8 +1,10 @@
 import { useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { FlaskConical, RotateCcw } from 'lucide-react'
+import { CalendarClock, FlaskConical, RotateCcw } from 'lucide-react'
 import { Popover, useToggle } from './UI'
 import { useApp, useToast } from '../state/AppState'
+import { ugx } from '../data/mock'
+import { CUSTOMER_STATES, OUTCOMES, fmtLong, renewalDate, runRenewal, seedStorage } from '../data/storage'
 
 export const SCENARIOS = [
   { id: 'active', label: 'Active user', color: '#17b26a', desc: 'Onboarding complete, device assigned and activated.' },
@@ -52,6 +54,7 @@ export default function DemoSwitcher() {
             </span>
           </button>
         ))}
+        {scenario === 'active' && <StoragePreview />}
         <div className="menu-sep" />
         <button
           className="menu-item"
@@ -66,5 +69,55 @@ export default function DemoSwitcher() {
         </button>
       </Popover>
     </div>
+  )
+}
+
+/** Storage preview: customer state, company settings and the outcome of the next payment */
+function StoragePreview() {
+  const { storage: st, setStorage, cards, addNotification } = useApp()
+  const toast = useToast()
+  const reseed = (patch) => setStorage(seedStorage({ who: st.who, offers: st.offers, annualOff: st.annualOff, next: st.next, ...patch }))
+  const field = (label, value, options, onChange) => (
+    <label className="demo-field">
+      <span>{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map(([k, l]) => (
+          <option key={k} value={k}>
+            {l}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+  const when = st.sub && st.sub.status !== 'ended' ? renewalDate(st) : null
+  const jump = () => {
+    const card = cards.find((c) => c.isDefault) || cards[0]
+    const { next, event, rec } = runRenewal(st, card?.last4)
+    setStorage(next)
+    const s = next.sub
+    if (event === 'renewed') addNotification({ tone: 'success', icon: 'database', cat: 'Storage', title: 'Storage subscription renewed', body: `${ugx(rec.cost)} was paid for ${rec.gb} GB. It renews again on ${fmtLong(s.renew)}.`, action: { label: 'View storage', to: '/storage' } })
+    else if (event === 'failed') addNotification({ tone: 'danger', icon: 'card', cat: 'Storage', title: 'Storage renewal failed', body: `We could not take ${ugx(rec.cost)} for your ${rec.gb} GB plan. Pay by ${fmtLong(s.grace)} to keep it.`, action: { label: 'Pay now', to: '/storage' } })
+    else addNotification({ tone: 'info', icon: 'database', cat: 'Storage', title: 'Storage subscription ended', body: `Your ${s.gb} GB plan has ended. Your files are safe. Renew to keep saving new ones.`, action: { label: 'Renew', to: '/storage' } })
+    toast(`It is now ${fmtLong(next.clock)}`, { type: 'info' })
+  }
+  return (
+    <>
+      <div className="menu-sep" />
+      <div className="demo-head" style={{ border: 0, marginBottom: 0, paddingBottom: 4 }}>
+        <strong>Storage preview</strong>
+        Customer state, company settings and the next payment result.
+      </div>
+      <div className="demo-fields">
+        {field('Customer', st.who, CUSTOMER_STATES, (v) => reseed({ who: v }))}
+        {field('Next payment', st.next, OUTCOMES, (v) => setStorage((x) => ({ ...x, next: v })))}
+        {field('Offers', st.offers, [['both', 'One-off and subscription'], ['once', 'One-off only'], ['sub', 'Subscription only']], (v) => reseed({ offers: v }))}
+        {field('Annual discount', String(st.annualOff), [['0', 'None'], ['10', '10%'], ['15', '15%']], (v) => reseed({ annualOff: Number(v) }))}
+      </div>
+      {when && (
+        <button className="menu-item" onClick={jump}>
+          <CalendarClock size={14} /> Go to {fmtLong(when)} ({st.sub.status === 'missed' ? 'grace ends' : 'renewal'})
+        </button>
+      )}
+    </>
   )
 }

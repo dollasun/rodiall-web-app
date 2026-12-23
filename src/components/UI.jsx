@@ -163,8 +163,17 @@ export function ActionMenu({ items, trigger, align = 'right', label = 'Open acti
 /* ---------------- Status ---------------- */
 export function StatusBadge({ status }) {
   const s = String(status).toLowerCase()
-  const cls = s.startsWith('success') ? 'success' : s === 'failed' ? 'failed' : 'pending'
+  const cls = s.startsWith('success') || s === 'active' ? 'success' : s === 'failed' ? 'failed' : s === 'expired' ? 'neutral' : 'pending'
   return <span className={`status ${cls}`}>{status}</span>
+}
+
+/* ---------------- On/off switch ---------------- */
+export function Switch({ on, onChange, label, disabled, id }) {
+  return (
+    <button type="button" id={id} className={`switch ${on ? 'on' : ''}`} role="switch" aria-checked={!!on} aria-label={label} disabled={disabled} onClick={() => onChange?.(!on)}>
+      <span className="knob" />
+    </button>
+  )
 }
 
 /* ---------------- Success badge ---------------- */

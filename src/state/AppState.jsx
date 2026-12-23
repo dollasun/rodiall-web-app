@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { CircleCheck, CircleX, Info, X } from 'lucide-react'
 import { DEFAULT_CARDS, DEFAULT_RESERVATION, seedNotifications } from '../data/mock'
+import { seedStorage } from '../data/storage'
 
 /**
  * scenario:
@@ -30,11 +31,12 @@ function initial() {
     theme: 'light',
     cards: DEFAULT_CARDS,
     notifications: seedNotifications('active'),
-    purchasedStorage: 0,
+    storage: seedStorage(), // storage purchases: one-off, subscription, history (see data/storage.js)
     passwordModified: '45 days ago',
     financing: null, // Rodiall Financing eligibility: null = pending, else { completedAt, answers }
     language: 'en', // preferred language for policy documents
   }
+  if (saved && (!saved.storage || !Array.isArray(saved.storage.hist))) delete saved.storage
   if (saved && saved.notifications?.some((n) => !n.at)) saved.notifications = seedNotifications(saved.scenario || 'active')
   return saved ? { ...base, ...saved } : base
 }
@@ -73,6 +75,7 @@ export function AppStateProvider({ children }) {
           const next = keepTiming ? base : { ...base, createdAt: new Date(Date.now() - daysAgo * 864e5).toISOString() }
           return { scenario, reservation: next, notifications: seedNotifications(scenario) }
         }),
+      setStorage: (fn) => set((s) => ({ storage: typeof fn === 'function' ? fn(s.storage) : { ...s.storage, ...fn } })),
       toggleTheme: () => set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
       addNotification: (n) =>
         set((s) => ({ notifications: [{ id: `x${Date.now()}`, at: new Date().toISOString(), read: false, ...n }, ...s.notifications] })),
@@ -91,7 +94,7 @@ export function AppStateProvider({ children }) {
           theme: 'light',
           cards: DEFAULT_CARDS,
           notifications: seedNotifications('active'),
-          purchasedStorage: 0,
+          storage: seedStorage(),
           passwordModified: '45 days ago',
           financing: null,
           language: 'en',

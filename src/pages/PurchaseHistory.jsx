@@ -3,11 +3,50 @@ import { useSearchParams } from 'react-router-dom'
 import { ArrowRight, Calendar, Download, SlidersHorizontal, EllipsisVertical, Eye, FileDown, RotateCcw } from 'lucide-react'
 import { TopBar } from '../components/Layout'
 import { ActionMenu, DataTable, PaymentCardVisual, Popover, SearchInput, StatusBadge, useToggle } from '../components/UI'
-import { CheckoutModal, DetailsModal } from '../components/CheckoutModal'
+import { CheckoutModal, DetailsModal, MomoGlyph } from '../components/CheckoutModal'
+import { retryItem, useStorageFlow } from '../components/StorageFlow'
 import { ScenarioEmpty } from '../components/ScenarioEmpty'
 import { useApp, useToast } from '../state/AppState'
-import { PAYMENTS, SUBSCRIPTIONS, USER, fmtDMY, ugx, parseDMY } from '../data/mock'
+import { PAYMENTS, SUBSCRIPTIONS, USER, fmtDMY, pad2, ugx, parseDMY } from '../data/mock'
+import { METHOD, cycleWord, duration, expiryOf, fmtLong, fmtTable, isLive, paidWith, planPrice, purpose, receiptRows, renewItem, subStatus } from '../data/storage'
 import { downloadReceipt, exportCSV, matchesSearch } from '../data/utils'
+
+const STATUS_ORDER = ['Successful', 'Active', 'Payment due', 'Pending', 'Waiting for phone', 'Expired', 'Failed']
+const statusesIn = (rows, base) => STATUS_ORDER.filter((x) => base.includes(x) || rows.some((r) => r.status === x))
+const reSn = (rows) => rows.map((r, i) => ({ ...r, sn: pad2(i + 1) }))
+
+/** Storage purchases (from the Storage flow) as Purchase History rows, newest first */
+function storageSubRows(st) {
+  return st.hist
+    .filter((h) => h.mode === 'sub')
+    .map((h) => ({
+      id: h.id,
+      storage: h,
+      cat: 'Storage',
+      ref: h.id,
+      type: `${h.gb} GB Storage (${h.cy === 'y' ? 'Annual' : 'Monthly'})`,
+      payment: h.by === 'momo' ? 'MOMO' : METHOD[h.by],
+      duration: duration(h),
+      amount: h.cost,
+      date: fmtTable(h.date),
+      expiry: fmtTable(expiryOf(st, h)),
+      status: subStatus(st, h),
+    }))
+}
+function storagePayRows(st) {
+  return st.hist.map((h) => ({
+    id: h.id,
+    storage: h,
+    cat: 'Storage',
+    ref: h.id,
+    type: purpose(h).replace(/^./, (c) => c.toUpperCase()),
+    bundle: `${h.gb} GB`,
+    method: paidWith(h),
+    amount: h.cost,
+    date: fmtTable(h.date),
+    status: h.status,
+  }))
+}
 
 export default function PurchaseHistory() {
   const { scenario } = useApp()
@@ -157,11 +196,14 @@ function FilterButton({ statusOptions, typeOptions, typeLabel, statuses, setStat
 /* ---------- Subscriptions tab ---------- */
 function Subscriptions() {
   const toast = useToast()
-  const f = useFilters(SUBSCRIPTIONS, ['sn', 'type', 'payment', 'duration', 'date', 'expiry', 'status', 'ref'], 'type')
+  const { storage: st } = useApp()
+  const flow = useStorageFlow()
+  const rows = useMemo(() => reSn([...storageSubRows(st), ...SUBSCRIPTIONS.map((r) => ({ ...r, cat: r.type }))]), [st])
+  const f = useFilters(rows, ['sn', 'type', 'payment', 'duration', 'date', 'expiry', 'status', 'ref'], 'cat')
   const [view, setView] = useState(null)
   const [retry, setRetry] = useState(null)
 
-  const detailRows = (r) => [
+  const detailRows = (r) => (r.storage ? [...receiptRows(st, r.storage), ['Status', r.status]] : [
     ['Reference', r.ref],
     ['Subscription Type', r.type],
     ['Payment Type', r.payment],
@@ -170,13 +212,14 @@ function Subscriptions() {
     ['Date', r.date],
     ['Expiration Date', r.expiry],
     ['Status', <StatusBadge key="s" status={r.status} />],
-  ]
+  ])
+  const storageRetry = (r) => (r.status === 'Payment due' ? renewItem(st) : r.status === 'Failed' ? retryItem(st, r.storage) : null)
 
   const columns = [
     { key: 'sn', label: 'SN' },
     { key: 'type', label: 'Subscription  Type', primary: true },
     { key: 'payment', label: 'Payment Type' },
-    { key: 'duration', label: 'Duration', sortValue: (r) => ({ '24 hours': 1, '7 Days': 7, '1 month': 30 })[r.duration] },
+    { key: 'duration', label: 'Duration', sortValue: (r) => ({ '24 hours': 1, '7 Days': 7, '1 month': 30, '12 months': 365 })[r.duration] },
     { key: 'amount', label: 'Amount', render: (r) => ugx(r.amount) },
     { key: 'date', label: 'Date', sortValue: (r) => parseDMY(r.date).getTime() },
     { key: 'expiry', label: 'Expiration Date', sortValue: (r) => parseDMY(r.expiry).getTime() },
@@ -189,11 +232,19 @@ function Subscriptions() {
       render: (r) => (
         <ActionMenu
           trigger={<EllipsisVertical size={16} />}
-          items={[
-            { label: 'View details', icon: <Eye size={14} />, onClick: () => setView(r) },
-            { label: 'Download receipt', icon: <FileDown size={14} />, onClick: () => { downloadReceipt(r, detailRows(r).slice(0, 7)); toast('Receipt downloaded') } },
-            ...(r.status === 'Failed' ? ['sep', { label: 'Retry payment', icon: <RotateCcw size={14} />, onClick: () => setRetry(r) }] : []),
-          ]}
+          items={
+            r.storage
+              ? [
+                  { label: 'View details', icon: <Eye size={14} />, onClick: () => flow.openDetails(r.id) },
+                  ...(r.storage.status === 'Successful' ? [{ label: 'Download receipt', icon: <FileDown size={14} />, onClick: () => { downloadReceipt(r, detailRows(r)); toast('Receipt downloaded') } }] : []),
+                  ...(storageRetry(r) ? ['sep', { label: r.status === 'Payment due' ? 'Pay now' : 'Retry payment', icon: <RotateCcw size={14} />, onClick: () => flow.openCheckout(storageRetry(r)) }] : []),
+                ]
+              : [
+                  { label: 'View details', icon: <Eye size={14} />, onClick: () => setView(r) },
+                  { label: 'Download receipt', icon: <FileDown size={14} />, onClick: () => { downloadReceipt(r, detailRows(r).slice(0, 7)); toast('Receipt downloaded') } },
+                  ...(r.status === 'Failed' ? ['sep', { label: 'Retry payment', icon: <RotateCcw size={14} />, onClick: () => setRetry(r) }] : []),
+                ]
+          }
         />
       ),
     },
@@ -207,8 +258,8 @@ function Subscriptions() {
           <SearchInput value={f.q} onChange={f.setQ} width={310} />
           <DateFilter range={f.range} setRange={f.setRange} />
           <FilterButton
-            statusOptions={['Successful', 'Failed']}
-            typeOptions={['PAYG', 'Renewal']}
+            statusOptions={statusesIn(rows, ['Successful', 'Failed'])}
+            typeOptions={['PAYG', 'Renewal', 'Storage']}
             typeLabel="Subscription type"
             statuses={f.statuses}
             setStatuses={f.setStatuses}
@@ -238,8 +289,13 @@ function Payments() {
   const toast = useToast()
   const { cards } = useApp()
   const card = cards.find((c) => c.isDefault) || cards[0]
+  const { storage: st } = useApp()
+  const flow = useStorageFlow()
   const [rows, setRows] = useState(PAYMENTS)
-  const f = useFilters(rows, ['sn', 'type', 'bundle', 'method', 'date', 'status', 'ref'], 'type')
+  const all = useMemo(() => reSn([...storagePayRows(st), ...rows.map((r) => ({ ...r, cat: r.type }))]), [st, rows])
+  const f = useFilters(all, ['sn', 'type', 'bundle', 'method', 'date', 'status', 'ref'], 'cat')
+  const due = st.sub && st.sub.status === 'missed'
+  const nextPay = isLive(st) && st.sub.status === 'active' && st.sub.auto
   const [view, setView] = useState(null)
   const [pay, setPay] = useState(null)
   const [pendingPaid, setPendingPaid] = useState(false)
@@ -274,6 +330,17 @@ function Payments() {
         <div className="pm-grid">
           <div className="subcard">
             <h4 className="subcard-title">Pending Payment</h4>
+            {due && (
+              <button className="pending-box st-due" onClick={() => flow.openCheckout(renewItem(st))} aria-label={`Pay ${st.sub.gb} GB ${cycleWord(st.sub.cy)} storage renewal, ${ugx(st.sub.price)}`}>
+                <div className="pending-top">
+                  <strong>{st.sub.gb} GB {cycleWord(st.sub.cy)} storage</strong>
+                  <span className="pending-amt">{ugx(st.sub.price)}</span>
+                </div>
+                <span className="pending-valid">Renewal payment failed</span>
+                <span className="pending-desc">Pay by {fmtLong(st.sub.grace)} to keep your {st.sub.gb} GB.</span>
+                <span className="pending-cta">Pay now <ArrowRight size={13} /></span>
+              </button>
+            )}
             {pendingPaid ? (
               <div className="pending-box paid">
                 <StatusBadge status="Successful" />
@@ -290,10 +357,26 @@ function Payments() {
                 <span className="pending-cta">Pay now <ArrowRight size={13} /></span>
               </button>
             )}
+            {nextPay && (
+              <p className="st-nextpay">
+                Next storage payment: <b>{ugx(st.sub.next ? planPrice(st.sub.next.gb, st.sub.next.cy, st.annualOff).cost : st.sub.price)}</b> on {fmtLong(st.sub.renew)},{' '}
+                {st.sub.by === 'momo' ? 'approved on MoMo' : `paid automatically${card ? ` with card ending ${card.last4}` : ''}`}.
+              </p>
+            )}
           </div>
           <div className="subcard">
             <h4 className="subcard-title">Payment Method</h4>
-            {card ? <PaymentCardVisual card={card} /> : <p className="card-sub">No card added yet.</p>}
+            {card ? <PaymentCardVisual card={card} /> : <p className="card-sub">Your card is saved on Paystack the first time you pay with it.</p>}
+            <div className="pm-ways">
+              {card && <span className="pm-way-note">Card saved on Paystack</span>}
+              <div className="pm-way">
+                <MomoGlyph />
+                <span>
+                  <b>MoMo from MTN</b>
+                  <small>{USER.primaryPhone}</small>
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -314,8 +397,8 @@ function Payments() {
               <Download size={14} /> Export
             </button>
             <FilterButton
-              statusOptions={['Successful', 'Failed', 'Pending']}
-              typeOptions={['PAYG', 'Renewal']}
+              statusOptions={statusesIn(all, ['Successful', 'Failed', 'Pending'])}
+              typeOptions={['PAYG', 'Renewal', 'Storage']}
               typeLabel="Subscription type"
               statuses={f.statuses}
               setStatuses={f.setStatuses}
@@ -324,7 +407,7 @@ function Payments() {
             />
           </div>
         </div>
-        <DataTable columns={columns} rows={f.filtered} pageSize={7} emptyText="No payments match your filters" onRowClick={setView} />
+        <DataTable columns={columns} rows={f.filtered} pageSize={7} emptyText="No payments match your filters" onRowClick={(r) => (r.storage ? flow.openDetails(r.id) : setView(r))} />
       </section>
 
       <DetailsModal
