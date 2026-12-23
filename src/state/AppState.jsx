@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { CircleCheck, CircleX, Info, X } from 'lucide-react'
 import { DEFAULT_CARDS, DEFAULT_RESERVATION, seedNotifications } from '../data/mock'
-import { seedStorage } from '../data/storage'
+import { STORAGE_VERSION, seedStorage } from '../data/storage'
 
 /**
  * scenario:
@@ -36,7 +36,7 @@ function initial() {
     financing: null, // Rodiall Financing eligibility: null = pending, else { completedAt, answers }
     language: 'en', // preferred language for policy documents
   }
-  if (saved && (!saved.storage || !Array.isArray(saved.storage.hist))) delete saved.storage
+  if (saved && (!saved.storage || !Array.isArray(saved.storage.hist) || saved.storage.v !== STORAGE_VERSION)) delete saved.storage
   if (saved && saved.notifications?.some((n) => !n.at)) saved.notifications = seedNotifications(saved.scenario || 'active')
   return saved ? { ...base, ...saved } : base
 }

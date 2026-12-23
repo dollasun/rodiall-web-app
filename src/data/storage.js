@@ -93,6 +93,9 @@ export const OUTCOMES = [
   ['offline', 'Phone offline'],
 ]
 
+/** Bump when the storage demo data changes shape or defaults, so browsers with older saved data get the new seed */
+export const STORAGE_VERSION = 2
+
 export function seedStorage(opts = {}) {
   const o = { who: 'active', offers: 'both', annualOff: 10, next: 'ok', last4: '7852', ...opts }
   const today = todayISO()
@@ -135,6 +138,7 @@ export function seedStorage(opts = {}) {
   hist.sort((a, b) => (a.date < b.date ? 1 : -1))
   return {
     ...o,
+    v: STORAGE_VERSION,
     clock: today,
     once: 10, // GB bought one-off (2 + 8 above)
     used: has ? 75.2 : o.who === 'full' ? 74 : 18.8,
