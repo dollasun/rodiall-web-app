@@ -127,6 +127,7 @@ function StorageAlert({ st }) {
 
 function PlanCard({ st }) {
   const flow = useStorageFlow()
+  const navigate = useNavigate()
   const s = st.sub
   if (!isLive(st) || s.status !== 'active') return null
   const over = Math.round((st.used - BASE_GB - st.once) * 10) / 10
@@ -146,6 +147,9 @@ function PlanCard({ st }) {
         </b>
         <span>{line}</span>
       </div>
+      <button className="st-link st-plan-hist" onClick={() => navigate('/purchase-history')}>
+        Subscription history
+      </button>
       <label className="st-plan-auto">
         <span>Auto renew</span>
         <Switch on={s.auto} onChange={flow.setAuto} label="Auto renew" />

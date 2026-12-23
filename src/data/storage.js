@@ -94,7 +94,7 @@ export const OUTCOMES = [
 ]
 
 /** Bump when the storage demo data changes shape or defaults, so browsers with older saved data get the new seed */
-export const STORAGE_VERSION = 2
+export const STORAGE_VERSION = 3
 
 export function seedStorage(opts = {}) {
   const o = { who: 'active', offers: 'both', annualOff: 10, next: 'ok', last4: '7852', ...opts }
@@ -119,9 +119,12 @@ export function seedStorage(opts = {}) {
     const p = planPrice(5, cy, o.annualOff)
     const id = 'PLUG_STG_R4HT9BD6WQ2KXN7S'
     hist.push(rec('sub', 5, p.cost, start, id, { cy, end: addTerm(start, cy) }))
-    if (o.who === 'active' || o.who === 'off') {
-      const prev = addMonths(start, -1)
-      hist.push(rec('sub', 5, planPrice(5, 'm', 0).cost, prev, 'PLUG_STG_E8YL3GZ5VC1PMJ0F', { cy: 'm', end: start }))
+    // earlier monthly renewals of the same plan, so the subscription history shows the recurring payments
+    const earlier = { active: 3, off: 3, annual: 2, missed: 2, ended: 2 }[o.who] || 0
+    const ids = ['PLUG_STG_E8YL3GZ5VC1PMJ0F', 'PLUG_STG_K2NW7QX4TB9DRV3H', 'PLUG_STG_Z6PC1MH8JS5YFA2L']
+    for (let k = 1; k <= earlier; k++) {
+      const from = addMonths(start, -k)
+      hist.push(rec('sub', 5, planPrice(5, 'm', 0).cost, from, ids[k - 1], { cy: 'm', end: addMonths(start, -k + 1) }))
     }
     sub = {
       gb: 5,
